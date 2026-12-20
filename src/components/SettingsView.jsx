@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { comprimirFoto } from '../lib/fotos'
 import { formatGs } from '../domain/dinero.js'
-import { normalizarPrecioInput } from '../lib/precios.js'
+import { normalizarPrecioInput, getOverrideForItem, setOverrideForItem } from '../lib/precios.js'
 
 const TABS = [
   { id: 'plantas', label: 'Plantas' },
@@ -61,17 +61,25 @@ export default function SettingsView({
     )
   }
 
+  const getPrecioActual = (it) => {
+    const ov = getOverrideForItem(draftPrecios, it.id)
+    return ov.precio !== undefined ? ov.precio : it.precio
+  }
+  const getUnidadActual = (it) => {
+    const ov = getOverrideForItem(draftPrecios, it.id)
+    return ov.unidad || it.unidad || 'u'
+  }
+
   const itemsPrecio = useMemo(() => {
     const lista = catalogos?.[tabPrecios] || []
     const q = busquedaPrecio.trim().toLowerCase()
     return lista.filter((it) => {
-      const precioActual = Object.prototype.hasOwnProperty.call(draftPrecios, it.id)
-        ? draftPrecios[it.id]
-        : it.precio
+      const ov = getOverrideForItem(draftPrecios, it.id)
+      const precioActual = ov.precio !== undefined ? ov.precio : it.precio
       const sinPrecio = !(Number(precioActual) > 0)
       if (soloSinPrecio && !sinPrecio) return false
       if (!q) return true
-      return `${it.nombre} ${it.cientifico || ''} ${it.detalle || ''}`.toLowerCase().includes(q)
+      return `${it.nombre} ${it.cientifico || ''} ${it.detalle || ''} ${it.id}`.toLowerCase().includes(q)
     })
   }, [catalogos, tabPrecios, busquedaPrecio, soloSinPrecio, draftPrecios])
 
@@ -79,9 +87,8 @@ export default function SettingsView({
     const lista = catalogos?.[tabPrecios] || []
     let sinPrecio = 0
     for (const it of lista) {
-      const precioActual = Object.prototype.hasOwnProperty.call(draftPrecios, it.id)
-        ? draftPrecios[it.id]
-        : it.precio
+      const ov = getOverrideForItem(draftPrecios, it.id)
+      const precioActual = ov.precio !== undefined ? ov.precio : it.precio
       if (!(Number(precioActual) > 0)) sinPrecio += 1
     }
     return { total: lista.length, sinPrecio }
@@ -90,26 +97,29 @@ export default function SettingsView({
   const setPrecioItem = (id, raw) => {
     setGuardadoPrecios(false)
     setDraftPrecios((prev) => {
-      const next = { ...prev }
       const limpio = String(raw ?? '').replace(/[^\d]/g, '')
-      if (limpio === '') next[id] = null
-      else next[id] = Number(limpio)
-      return next
+      const precio = limpio === '' ? null : Number(limpio)
+      return setOverrideForItem(prev, id, { precio })
     })
+  }
+
+  const setUnidadItem = (id, unidad) => {
+    setGuardadoPrecios(false)
+    setDraftPrecios((prev) => setOverrideForItem(prev, id, { unidad }))
   }
 
   const guardarPrecios = () => {
     const normalizado = {}
-    for (const [id, valor] of Object.entries(draftPrecios)) {
-      // guardar null explícito solo si el usuario borró; también guardamos número
-      if (valor === null || valor === '') {
-        // Si el base ya era null, no hace falta override; pero mantener simple:
-        // guardamos null para permitir "quitar precio" de una planta que tenía precio base.
-        normalizado[id] = null
-      } else {
-        const n = normalizarPrecioInput(valor)
-        if (n === null) normalizado[id] = null
-        else normalizado[id] = n
+    for (const [id, valor] of Object.entries(draftPrecios || {})) {
+      const ov = getOverrideForItem({ [id]: valor }, id)
+      const unidad = ov.unidad || undefined
+      const tienePrecio = ov.precio !== undefined
+      const precio = tienePrecio ? normalizarPrecioInput(ov.precio) : undefined
+
+      if (!tienePrecio && !unidad) continue
+      normalizado[id] = {
+        ...(tienePrecio ? { precio } : {}),
+        ...(unidad ? { unidad } : {}),
       }
     }
     setDraftPrecios(normalizado)
@@ -282,15 +292,16 @@ export default function SettingsView({
 
           <div className="max-h-[50vh] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700 border border-gray-100 dark:border-gray-700 rounded-xl">
             {itemsPrecio.map((it) => {
-              const precioActual = Object.prototype.hasOwnProperty.call(draftPrecios, it.id) ? draftPrecios[it.id] : it.precio
+              const precioActual = getPrecioActual(it)
+              const unidadActual = getUnidadActual(it)
               const valorInput = precioActual === null || precioActual === undefined ? '' : String(precioActual)
               return (
-                <div key={it.id} className="flex items-center gap-3 p-3">
+                <div key={it.id} className="flex flex-col sm:flex-row sm:items-center gap-2 p-3">
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-sm text-gray-900 dark:text-white truncate">{it.nombre}</div>
                     <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                      {it.unidad ? `Unidad: ${it.unidad}` : it.cientifico || '—'}
-                      {Number(precioActual) > 0 ? <span className="ml-2 text-emerald-700 dark:text-emerald-400">{formatGs(precioActual)}</span> : <span className="ml-2 text-amber-600">A consultar</span>}
+                      {it.detalle || it.cientifico || '—'}
+                      {Number(precioActual) > 0 ? <span className="ml-2 text-emerald-700 dark:text-emerald-400">{formatGs(precioActual)}</span> : <span className="ml-2 text-amber-600">Sin precio</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -303,6 +314,19 @@ export default function SettingsView({
                       placeholder="0"
                       className="w-28 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-2 text-sm font-semibold text-right outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                     />
+                    <select
+                      value={unidadActual}
+                      onChange={(e) => setUnidadItem(it.id, e.target.value)}
+                      className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-2 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                      aria-label={`Unidad para ${it.nombre}`}
+                    >
+                      <option value="u">u</option>
+                      <option value="m²">m²</option>
+                      <option value="m³">m³</option>
+                      <option value="ml">ml</option>
+                      <option value="jornada">jornada</option>
+                      <option value="global">global</option>
+                    </select>
                   </div>
                 </div>
               )

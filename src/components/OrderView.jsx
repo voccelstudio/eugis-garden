@@ -29,7 +29,7 @@ export default function OrderView({
   const [pendingUrl, setPendingUrl] = useState('')
   const [generando, setGenerando] = useState(false)
   const [generandoPresupuesto, setGenerandoPresupuesto] = useState(false)
-  const [cliente, setCliente] = useState({ nombre: '', telefono: '', direccion: '' })
+  const [cliente, setCliente] = useState({ nombre: '', telefono: '', email: '', ruc: '', direccion: '' })
 
   const beginEdit = (id, current) => {
     setEditingId(id)
@@ -74,7 +74,13 @@ export default function OrderView({
         observaciones,
         ajustes,
       })
-      const nombreArchivo = `presupuesto-${numero}.pdf`
+      const slug = (cliente.nombre || 'cliente')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40) || 'cliente'
+      const nombreArchivo = `presupuesto-${slug}-${numero}.pdf`
       const resumen = items
         .slice(0, 8)
         .map((it) => `- ${it.item.nombre} x ${fmt(it.qty)}${it.item.unidad ? ' ' + it.item.unidad : ''}`)
@@ -124,7 +130,7 @@ export default function OrderView({
       <main className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
         <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-3">
           <h2 className="font-bold text-gray-900 dark:text-white">Datos del cliente (para presupuesto)</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               value={cliente.nombre}
               onChange={(e) => setCliente((c) => ({ ...c, nombre: e.target.value }))}
@@ -134,14 +140,26 @@ export default function OrderView({
             <input
               value={cliente.telefono}
               onChange={(e) => setCliente((c) => ({ ...c, telefono: e.target.value }))}
-              placeholder="Teléfono (WhatsApp)"
+              placeholder="Teléfono de contacto"
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            />
+            <input
+              value={cliente.email || ''}
+              onChange={(e) => setCliente((c) => ({ ...c, email: e.target.value }))}
+              placeholder="Correo (opcional)"
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            />
+            <input
+              value={cliente.ruc || ''}
+              onChange={(e) => setCliente((c) => ({ ...c, ruc: e.target.value }))}
+              placeholder="RUC / CI (opcional)"
               className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             />
             <input
               value={cliente.direccion}
               onChange={(e) => setCliente((c) => ({ ...c, direccion: e.target.value }))}
-              placeholder="Dirección / referencia"
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+              placeholder="Dirección / referencia (puede ser más de una, separada por coma)"
+              className="w-full sm:col-span-2 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             />
           </div>
           <div className="flex flex-wrap gap-2 pt-1">

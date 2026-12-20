@@ -116,6 +116,8 @@ export async function generarPresupuestoPDF({
   const clienteLineas = [
     cliente?.nombre ? `Cliente: ${cliente.nombre}` : null,
     cliente?.telefono ? `Tel: ${cliente.telefono}` : null,
+    cliente?.email ? `Email: ${cliente.email}` : null,
+    cliente?.ruc ? `RUC/CI: ${cliente.ruc}` : null,
     cliente?.direccion ? `Dirección: ${cliente.direccion}` : null,
   ].filter(Boolean)
   clienteLineas.forEach((l) => {
