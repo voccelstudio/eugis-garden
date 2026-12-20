@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { plants } from './data/plants'
-import { trabajos } from './data/trabajos'
-import { accesorios } from './data/accesorios'
+import { plants as plantsBase } from './data/plants'
+import { trabajos as trabajosBase } from './data/trabajos'
+import { accesorios as accesoriosBase } from './data/accesorios'
 import FiltersBar from './components/FiltersBar'
 import PlantCard from './components/PlantCard'
 import ItemList from './components/ItemList'
@@ -10,6 +10,8 @@ import OrderView from './components/OrderView'
 import SettingsView from './components/SettingsView'
 import { fmt } from './data/medidas'
 import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjustes } from './store'
+import { loadPreciosOverrides, savePreciosOverrides } from './lib/precios.js'
+import { aplicarOverridesPrecios } from './lib/catalogo.js'
 import { usePersistentState } from './lib/usePersistentState'
 
 const DARK_KEY = 'eugi_dark'
@@ -41,6 +43,7 @@ export default function App() {
   const [contacto, setContacto] = useState(() => loadContacto())
   const [logo, setLogo] = useState(() => loadLogo())
   const [ajustes, setAjustes] = useState(() => loadAjustes())
+  const [preciosOverrides, setPreciosOverrides] = useState(() => loadPreciosOverrides())
   const [dark, setDark] = useState(() => loadDark())
   const [filtersHidden, setFiltersHidden] = useState(false)
   const [tab, setTab] = useState('plantas') // plantas | trabajos | accesorios
@@ -72,6 +75,10 @@ export default function App() {
 
   const toggleDark = () => setDark((d) => !d)
 
+  const plants = useMemo(() => aplicarOverridesPrecios(plantsBase, preciosOverrides), [preciosOverrides])
+  const trabajos = useMemo(() => aplicarOverridesPrecios(trabajosBase, preciosOverrides), [preciosOverrides])
+  const accesorios = useMemo(() => aplicarOverridesPrecios(accesoriosBase, preciosOverrides), [preciosOverrides])
+
   const filtered = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
     return plants.filter((p) => {
@@ -83,7 +90,7 @@ export default function App() {
       if (q && !`${p.nombre} ${p.cientifico}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [categoria, luz, riego, tamano, mantenimiento, busqueda])
+  }, [plants, categoria, luz, riego, tamano, mantenimiento, busqueda])
 
   const catalogo = useMemo(
     () => [
@@ -91,7 +98,7 @@ export default function App() {
       ...trabajos.map((t) => ({ ...t, tipo: 'trabajo' })),
       ...accesorios.map((a) => ({ ...a, tipo: 'accesorio' })),
     ],
-    [],
+    [plants, trabajos, accesorios],
   )
 
   const listItems = useMemo(
@@ -354,7 +361,13 @@ export default function App() {
           initial={contacto}
           logo={logo}
           ajustes={ajustes}
+          preciosOverrides={preciosOverrides}
+          catalogos={{ plantas, trabajos, accesorios }}
           onSave={handleSaveSettings}
+          onSavePrecios={(next) => {
+            setPreciosOverrides(next)
+            savePreciosOverrides(next)
+          }}
           onBack={() => setSettingsOpen(false)}
         />
       )}

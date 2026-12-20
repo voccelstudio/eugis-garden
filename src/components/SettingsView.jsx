@@ -1,11 +1,33 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { comprimirFoto } from '../lib/fotos'
+import { formatGs } from '../domain/dinero.js'
+import { normalizarPrecioInput } from '../lib/precios.js'
 
-export default function SettingsView({ initial, logo, ajustes, onSave, onBack }) {
+const TABS = [
+  { id: 'plantas', label: 'Plantas' },
+  { id: 'trabajos', label: 'Trabajos' },
+  { id: 'accesorios', label: 'Accesorios' },
+]
+
+export default function SettingsView({
+  initial,
+  logo,
+  ajustes,
+  preciosOverrides,
+  catalogos,
+  onSave,
+  onSavePrecios,
+  onBack,
+}) {
   const [form, setForm] = useState({ ...initial })
   const [preview, setPreview] = useState(logo)
   const [ajustesForm, setAjustesForm] = useState({ ...ajustes })
   const [cargandoLogo, setCargandoLogo] = useState(false)
+  const [tabPrecios, setTabPrecios] = useState('plantas')
+  const [busquedaPrecio, setBusquedaPrecio] = useState('')
+  const [soloSinPrecio, setSoloSinPrecio] = useState(false)
+  const [draftPrecios, setDraftPrecios] = useState(() => ({ ...(preciosOverrides || {}) }))
+  const [guardadoPrecios, setGuardadoPrecios] = useState(false)
   const fileRef = useRef(null)
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -37,6 +59,63 @@ export default function SettingsView({ initial, logo, ajustes, onSave, onBack })
         descuentoPct: Number(ajustesForm.descuentoPct) || 0,
       },
     )
+  }
+
+  const itemsPrecio = useMemo(() => {
+    const lista = catalogos?.[tabPrecios] || []
+    const q = busquedaPrecio.trim().toLowerCase()
+    return lista.filter((it) => {
+      const precioActual = Object.prototype.hasOwnProperty.call(draftPrecios, it.id)
+        ? draftPrecios[it.id]
+        : it.precio
+      const sinPrecio = !(Number(precioActual) > 0)
+      if (soloSinPrecio && !sinPrecio) return false
+      if (!q) return true
+      return `${it.nombre} ${it.cientifico || ''} ${it.detalle || ''}`.toLowerCase().includes(q)
+    })
+  }, [catalogos, tabPrecios, busquedaPrecio, soloSinPrecio, draftPrecios])
+
+  const resumenPrecios = useMemo(() => {
+    const lista = catalogos?.[tabPrecios] || []
+    let sinPrecio = 0
+    for (const it of lista) {
+      const precioActual = Object.prototype.hasOwnProperty.call(draftPrecios, it.id)
+        ? draftPrecios[it.id]
+        : it.precio
+      if (!(Number(precioActual) > 0)) sinPrecio += 1
+    }
+    return { total: lista.length, sinPrecio }
+  }, [catalogos, tabPrecios, draftPrecios])
+
+  const setPrecioItem = (id, raw) => {
+    setGuardadoPrecios(false)
+    setDraftPrecios((prev) => {
+      const next = { ...prev }
+      const limpio = String(raw ?? '').replace(/[^\d]/g, '')
+      if (limpio === '') next[id] = null
+      else next[id] = Number(limpio)
+      return next
+    })
+  }
+
+  const guardarPrecios = () => {
+    const normalizado = {}
+    for (const [id, valor] of Object.entries(draftPrecios)) {
+      // guardar null explícito solo si el usuario borró; también guardamos número
+      if (valor === null || valor === '') {
+        // Si el base ya era null, no hace falta override; pero mantener simple:
+        // guardamos null para permitir "quitar precio" de una planta que tenía precio base.
+        normalizado[id] = null
+      } else {
+        const n = normalizarPrecioInput(valor)
+        if (n === null) normalizado[id] = null
+        else normalizado[id] = n
+      }
+    }
+    setDraftPrecios(normalizado)
+    onSavePrecios(normalizado)
+    setGuardadoPrecios(true)
+    setTimeout(() => setGuardadoPrecios(false), 2000)
   }
 
   const inputCls =
@@ -118,7 +197,7 @@ export default function SettingsView({ initial, logo, ajustes, onSave, onBack })
 
         {/* Presupuesto */}
         <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
-          <h2 className="font-bold text-gray-900 dark:text-white">Presupuesto (Fase 1)</h2>
+          <h2 className="font-bold text-gray-900 dark:text-white">Presupuesto</h2>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelCls}>Validez (días)</label>
@@ -158,6 +237,91 @@ export default function SettingsView({ initial, logo, ajustes, onSave, onBack })
         >
           Guardar cambios
         </button>
+
+        {/* Precios */}
+        <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-gray-900 dark:text-white">Precios del catálogo</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Cargá o modificá precios manualmente. Se guardan en este dispositivo (no se suben al repo).
+              </p>
+            </div>
+            <div className="text-right text-xs text-gray-500 dark:text-gray-400 shrink-0">
+              <div>{resumenPrecios.total} ítems</div>
+              <div className={resumenPrecios.sinPrecio > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-emerald-600'}>
+                {resumenPrecios.sinPrecio} sin precio
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-2 flex-wrap">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTabPrecios(t.id)}
+                className={`px-3 py-2 rounded-full text-sm font-semibold transition ${tabPrecios === t.id ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200'}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-center">
+            <input
+              className={inputCls}
+              value={busquedaPrecio}
+              onChange={(e) => setBusquedaPrecio(e.target.value)}
+              placeholder="Buscar por nombre..."
+            />
+            <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+              <input type="checkbox" checked={soloSinPrecio} onChange={(e) => setSoloSinPrecio(e.target.checked)} />
+              Solo sin precio
+            </label>
+          </div>
+
+          <div className="max-h-[50vh] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700 border border-gray-100 dark:border-gray-700 rounded-xl">
+            {itemsPrecio.map((it) => {
+              const precioActual = Object.prototype.hasOwnProperty.call(draftPrecios, it.id) ? draftPrecios[it.id] : it.precio
+              const valorInput = precioActual === null || precioActual === undefined ? '' : String(precioActual)
+              return (
+                <div key={it.id} className="flex items-center gap-3 p-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm text-gray-900 dark:text-white truncate">{it.nombre}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                      {it.unidad ? `Unidad: ${it.unidad}` : it.cientifico || '—'}
+                      {Number(precioActual) > 0 ? <span className="ml-2 text-emerald-700 dark:text-emerald-400">{formatGs(precioActual)}</span> : <span className="ml-2 text-amber-600">A consultar</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs text-gray-500">Gs.</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={valorInput}
+                      onChange={(e) => setPrecioItem(it.id, e.target.value)}
+                      placeholder="0"
+                      className="w-28 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-2 text-sm font-semibold text-right outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                    />
+                  </div>
+                </div>
+              )
+            })}
+            {itemsPrecio.length === 0 && (
+              <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">No hay ítems para mostrar.</div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={guardarPrecios}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-full active:scale-95 transition shadow"
+            >
+              Guardar precios
+            </button>
+            {guardadoPrecios && <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Guardado ✓</span>}
+          </div>
+        </section>
       </main>
     </div>
   )
