@@ -24,12 +24,24 @@ export default function OrderView({
   contacto,
   logo,
   ajustes,
+  proyecto,
+  onProyectoChange,
+  onNuevoProyecto,
 }) {
   const [editingId, setEditingId] = useState(null)
   const [pendingUrl, setPendingUrl] = useState('')
   const [generando, setGenerando] = useState(false)
   const [generandoPresupuesto, setGenerandoPresupuesto] = useState(false)
-  const [cliente, setCliente] = useState({ nombre: '', telefono: '', email: '', ruc: '', direccion: '' })
+  const cliente = {
+    nombre: proyecto?.nombreCliente || '',
+    telefono: proyecto?.telefono || '',
+    email: proyecto?.email || '',
+    ruc: proyecto?.ruc || '',
+    direccion: proyecto?.ubicacion || '',
+    mapsUrl: proyecto?.mapsUrl || '',
+    nombreProyecto: proyecto?.nombreProyecto || '',
+    descripcionProyecto: proyecto?.descripcion || '',
+  }
 
   const beginEdit = (id, current) => {
     setEditingId(id)
@@ -54,6 +66,7 @@ export default function OrderView({
         observaciones,
         fotos,
         cliente,
+        proyecto,
       })
     } finally {
       setGenerando(false)
@@ -73,6 +86,7 @@ export default function OrderView({
         numero,
         observaciones,
         ajustes,
+        proyecto,
       })
       const slug = (cliente.nombre || 'cliente')
         .toLowerCase()
@@ -129,38 +143,24 @@ export default function OrderView({
 
       <main className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
         <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-3">
-          <h2 className="font-bold text-gray-900 dark:text-white">Datos del cliente (para presupuesto)</h2>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-gray-900 dark:text-white">Proyecto / cliente</h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Estos datos vienen de la sección Proyecto y se usan en el presupuesto y la orden.</p>
+            </div>
+            <button onClick={onNuevoProyecto} className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 underline underline-offset-2">
+              Nuevo proyecto
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              value={cliente.nombre}
-              onChange={(e) => setCliente((c) => ({ ...c, nombre: e.target.value }))}
-              placeholder="Nombre del cliente"
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            />
-            <input
-              value={cliente.telefono}
-              onChange={(e) => setCliente((c) => ({ ...c, telefono: e.target.value }))}
-              placeholder="Teléfono de contacto"
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            />
-            <input
-              value={cliente.email || ''}
-              onChange={(e) => setCliente((c) => ({ ...c, email: e.target.value }))}
-              placeholder="Correo (opcional)"
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            />
-            <input
-              value={cliente.ruc || ''}
-              onChange={(e) => setCliente((c) => ({ ...c, ruc: e.target.value }))}
-              placeholder="RUC / CI (opcional)"
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            />
-            <input
-              value={cliente.direccion}
-              onChange={(e) => setCliente((c) => ({ ...c, direccion: e.target.value }))}
-              placeholder="Dirección / referencia (puede ser más de una, separada por coma)"
-              className="w-full sm:col-span-2 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-            />
+            <input value={proyecto?.nombreCliente || ''} onChange={(e) => onProyectoChange({ ...proyecto, nombreCliente: e.target.value })} placeholder="Nombre del cliente *" className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <input value={proyecto?.telefono || ''} onChange={(e) => onProyectoChange({ ...proyecto, telefono: e.target.value })} placeholder="Teléfono de contacto" className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <input value={proyecto?.ubicacion || ''} onChange={(e) => onProyectoChange({ ...proyecto, ubicacion: e.target.value })} placeholder="Ubicación / dirección de obra" className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <input value={proyecto?.mapsUrl || ''} onChange={(e) => onProyectoChange({ ...proyecto, mapsUrl: e.target.value })} placeholder="Link de Google Maps" className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <input value={proyecto?.nombreProyecto || ''} onChange={(e) => onProyectoChange({ ...proyecto, nombreProyecto: e.target.value })} placeholder="Nombre del proyecto (opcional)" className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <input value={proyecto?.ruc || ''} onChange={(e) => onProyectoChange({ ...proyecto, ruc: e.target.value })} placeholder="RUC / CI (opcional)" className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+            <textarea value={proyecto?.descripcion || ''} onChange={(e) => onProyectoChange({ ...proyecto, descripcion: e.target.value })} placeholder="Datos del proyecto / notas" rows={2} className="w-full sm:col-span-2 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 resize-none" />
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             <button

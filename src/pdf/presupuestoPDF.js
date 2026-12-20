@@ -73,6 +73,7 @@ export async function generarPresupuestoPDF({
   numero,
   observaciones,
   ajustes,
+  proyecto,
 }) {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
@@ -100,6 +101,12 @@ export async function generarPresupuestoPDF({
   doc.setTextColor(...VERDE)
   doc.setFont('helvetica', 'bold')
   doc.text('PRESUPUESTO', MARGIN, yPos)
+  if (cliente?.nombre) {
+    doc.setFontSize(9)
+    doc.setTextColor(...GRIS)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`Cliente: ${cliente.nombre}`, MARGIN, yPos + 5)
+  }
 
   doc.setFontSize(10)
   doc.setTextColor(...NEGRO)
@@ -109,8 +116,8 @@ export async function generarPresupuestoPDF({
   const validoHasta = addDays(new Date(), ajustes?.validezDias ?? 15)
   doc.text(`Válido hasta: ${formatFecha(validoHasta)}`, PAGE_W - MARGIN, yPos + 10, { align: 'right' })
 
-  yPos += 10
-  // Cliente
+  yPos += 14
+  // Cliente / proyecto
   doc.setFontSize(9)
   doc.setTextColor(...NEGRO)
   const clienteLineas = [
@@ -118,7 +125,9 @@ export async function generarPresupuestoPDF({
     cliente?.telefono ? `Tel: ${cliente.telefono}` : null,
     cliente?.email ? `Email: ${cliente.email}` : null,
     cliente?.ruc ? `RUC/CI: ${cliente.ruc}` : null,
-    cliente?.direccion ? `Dirección: ${cliente.direccion}` : null,
+    cliente?.direccion ? `Ubicación/obra: ${cliente.direccion}` : null,
+    cliente?.mapsUrl ? `Maps: ${cliente.mapsUrl}` : null,
+    proyecto?.nombreProyecto || cliente?.nombreProyecto ? `Proyecto: ${proyecto?.nombreProyecto || cliente?.nombreProyecto}` : null,
   ].filter(Boolean)
   clienteLineas.forEach((l) => {
     doc.text(l, MARGIN, yPos)

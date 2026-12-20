@@ -8,6 +8,7 @@ import ItemList from './components/ItemList'
 import ShoppingList from './components/ShoppingList'
 import OrderView from './components/OrderView'
 import SettingsView from './components/SettingsView'
+import ProjectView from './components/ProjectView'
 import { fmt } from './data/medidas'
 import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjustes } from './store'
 import { loadPreciosOverrides, savePreciosOverrides } from './lib/precios.js'
@@ -46,7 +47,19 @@ export default function App() {
   const [preciosOverrides, setPreciosOverrides] = useState(() => loadPreciosOverrides())
   const [dark, setDark] = useState(() => loadDark())
   const [filtersHidden, setFiltersHidden] = useState(false)
-  const [tab, setTab] = useState('plantas') // plantas | trabajos | accesorios
+  const [tab, setTab] = useState('proyecto') // proyecto | plantas | trabajos | accesorios
+  const [proyecto, setProyecto] = usePersistentState('eugi_proyecto_actual', {
+    nombreCliente: '',
+    telefono: '',
+    email: '',
+    ruc: '',
+    nombreProyecto: '',
+    ubicacion: '',
+    mapsUrl: '',
+    fecha: '',
+    tipo: '',
+    descripcion: '',
+  })
   const lastScrollY = useRef(0)
 
   useEffect(() => {
@@ -158,6 +171,24 @@ export default function App() {
     setObservaciones({})
   }
 
+  const nuevoProyecto = () => {
+    if (!window.confirm('¿Empezar un proyecto nuevo? Se limpiará la selección actual.')) return
+    clear()
+    setProyecto({
+      nombreCliente: '',
+      telefono: '',
+      email: '',
+      ruc: '',
+      nombreProyecto: '',
+      ubicacion: '',
+      mapsUrl: '',
+      fecha: '',
+      tipo: '',
+      descripcion: '',
+    })
+    setTab('proyecto')
+  }
+
   const setObservacion = (id, texto) => {
     setObservaciones((o) => ({ ...o, [id]: texto }))
   }
@@ -214,8 +245,9 @@ export default function App() {
       </header>
 
       {/* Pestañas de sección */}
-      <div className="flex shrink-0 bg-white dark:bg-[#241c21] border-b border-gray-200 dark:border-gray-700">
+      <div className="flex shrink-0 bg-white dark:bg-[#241c21] border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
         {[
+          { id: 'proyecto', label: 'Proyecto', icon: '📍' },
           { id: 'plantas', label: 'Plantas', icon: '🌿' },
           { id: 'trabajos', label: 'Trabajos', icon: '🛠️' },
           { id: 'accesorios', label: 'Accesorios', icon: '🪨' },
@@ -241,6 +273,20 @@ export default function App() {
 
       {/* Catálogo */}
       <main onScroll={handleCatalogScroll} className="flex-1 overflow-y-auto">
+        {tab === 'proyecto' && (
+          <ProjectView
+            proyecto={proyecto}
+            onChange={setProyecto}
+            onContinue={() => {
+              if (!String(proyecto.nombreCliente || '').trim()) {
+                alert('Cargá al menos el nombre del cliente para continuar.')
+                return
+              }
+              setTab('plantas')
+            }}
+          />
+        )}
+
         {tab === 'plantas' && (
           <>
             {/* Filtros sticky: se deslizan hacia arriba al escrollear */}
@@ -329,6 +375,11 @@ export default function App() {
               onClear={clear}
               onContinue={() => {
                 setListOpen(false)
+                if (!String(proyecto.nombreCliente || '').trim()) {
+                  setTab('proyecto')
+                  alert('Antes de continuar, cargá el nombre del cliente en la sección Proyecto.')
+                  return
+                }
                 setOrderOpen(true)
               }}
             />
@@ -352,6 +403,9 @@ export default function App() {
           contacto={contacto}
           logo={logo}
           ajustes={ajustes}
+          proyecto={proyecto}
+          onProyectoChange={setProyecto}
+          onNuevoProyecto={nuevoProyecto}
         />
       )}
 
