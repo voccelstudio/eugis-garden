@@ -1,4 +1,5 @@
 import { categoriaLabel } from '../data/plants'
+import { formatGs } from '../domain/dinero.js'
 
 const categoriasIcon = {
   arboles: '🌳',
@@ -64,7 +65,11 @@ export default function PlantCard({ plant, qty, onAdd, onSub }) {
         </div>
 
         {/* Stepper */}
-        <div className="mt-auto pt-2 flex items-center justify-end gap-2">
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
+          <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+            {plant.precio ? formatGs(plant.precio) : <span className="text-gray-400 dark:text-gray-500 font-normal">A consultar</span>}
+          </div>
+          <div className="flex items-center gap-2">
           {qty > 0 ? (
             <div className="flex items-center gap-3 bg-emerald-600 text-white rounded-full px-1 py-1">
               <button
@@ -91,6 +96,7 @@ export default function PlantCard({ plant, qty, onAdd, onSub }) {
               <span className="text-lg leading-none">+</span> Agregar
             </button>
           )}
+          </div>
         </div>
       </div>
     </div>

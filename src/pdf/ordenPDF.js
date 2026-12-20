@@ -92,7 +92,7 @@ export function generateNumeroOrden() {
   return numeroOrden()
 }
 
-export async function generateOrdenPDF({ plantas, contacto, logo, numero, observaciones, fotos }) {
+export async function generateOrdenPDF({ plantas, contacto, logo, numero, observaciones, fotos, cliente }) {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   drawHeader(doc, logo)
@@ -136,6 +136,16 @@ export async function generateOrdenPDF({ plantas, contacto, logo, numero, observ
   doc.text(`Fecha: ${formatFecha()}`, PAGE_W - MARGIN, yPos + 5, { align: 'right' })
 
   yPos += 10
+  const clienteLineas = [
+    cliente?.nombre ? `Cliente: ${cliente.nombre}` : null,
+    cliente?.telefono ? `Tel: ${cliente.telefono}` : null,
+    cliente?.direccion ? `Dirección: ${cliente.direccion}` : null,
+  ].filter(Boolean)
+  doc.setFontSize(9)
+  doc.setTextColor(...NEGRO)
+  clienteLineas.forEach((l) => { doc.text(l, MARGIN, yPos); yPos += 5 })
+  if (clienteLineas.length === 0) yPos += 2
+
   doc.setDrawColor(16, 122, 87)
   doc.setLineWidth(0.6)
   doc.line(MARGIN, yPos, PAGE_W - MARGIN, yPos)

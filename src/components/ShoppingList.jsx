@@ -1,4 +1,5 @@
 import { isEditable, fmt } from '../data/medidas'
+import { formatGs } from '../domain/dinero.js'
 
 function subtitulo(item) {
   return (item && item.cientifico) || (item && item.detalle) || (item && item.unidad) || ''
@@ -6,6 +7,8 @@ function subtitulo(item) {
 
 export default function ShoppingList({ items, onAdd, onSub, onSetQty, onRemove, onClear, onContinue }) {
   const totalCount = items.reduce((acc, it) => acc + it.qty, 0)
+  const totalGs = items.reduce((acc, it) => acc + (Number(it.item?.precio) || 0) * it.qty, 0)
+  const hayPrecios = items.some((it) => Number(it.item?.precio) > 0)
 
   return (
     <div className="flex flex-col h-full bg-white dark:bg-[#1e181c]">
@@ -92,15 +95,23 @@ export default function ShoppingList({ items, onAdd, onSub, onSetQty, onRemove, 
         )}
       </div>
 
-      <div className="border-t border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between bg-gray-50 dark:bg-[#1e181c] gap-3">
-        <div className="text-gray-600 dark:text-gray-300 text-sm">
-          <span className="font-semibold text-gray-900 dark:text-white">{fmt(totalCount)}</span>{' '}
-          {totalCount === 1 ? 'artículo' : 'artículos'} en total
+      <div className="border-t border-gray-200 dark:border-gray-700 px-4 py-3 bg-gray-50 dark:bg-[#1e181c] space-y-3">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="text-gray-600 dark:text-gray-300">
+            <span className="font-semibold text-gray-900 dark:text-white">{fmt(totalCount)}</span>{' '}
+            {totalCount === 1 ? 'artículo' : 'artículos'}
+          </div>
+          {hayPrecios && (
+            <div className="text-right">
+              <div className="text-xs text-gray-500 dark:text-gray-400">Subtotal ref.</div>
+              <div className="font-bold text-emerald-700 dark:text-emerald-400">{formatGs(totalGs)}</div>
+            </div>
+          )}
         </div>
         <button
           onClick={onContinue}
           disabled={items.length === 0}
-          className="bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold px-5 py-3 rounded-full active:scale-95 transition shadow"
+          className="w-full bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold px-5 py-3 rounded-full active:scale-95 transition shadow"
         >
           Continuar →
         </button>

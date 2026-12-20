@@ -9,7 +9,7 @@ import ShoppingList from './components/ShoppingList'
 import OrderView from './components/OrderView'
 import SettingsView from './components/SettingsView'
 import { fmt } from './data/medidas'
-import { loadContacto, loadLogo, saveContacto, saveLogo } from './store'
+import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjustes } from './store'
 import { usePersistentState } from './lib/usePersistentState'
 
 const DARK_KEY = 'eugi_dark'
@@ -40,6 +40,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [contacto, setContacto] = useState(() => loadContacto())
   const [logo, setLogo] = useState(() => loadLogo())
+  const [ajustes, setAjustes] = useState(() => loadAjustes())
   const [dark, setDark] = useState(() => loadDark())
   const [filtersHidden, setFiltersHidden] = useState(false)
   const [tab, setTab] = useState('plantas') // plantas | trabajos | accesorios
@@ -154,11 +155,13 @@ export default function App() {
     setObservaciones((o) => ({ ...o, [id]: texto }))
   }
 
-  const handleSaveSettings = (nuevoContacto, nuevoLogo) => {
+  const handleSaveSettings = (nuevoContacto, nuevoLogo, nuevosAjustes) => {
     setContacto(nuevoContacto)
     setLogo(nuevoLogo)
+    setAjustes(nuevosAjustes)
     saveContacto(nuevoContacto)
     saveLogo(nuevoLogo)
+    saveAjustes(nuevosAjustes)
   }
 
   return (
@@ -341,6 +344,7 @@ export default function App() {
           onBack={() => setOrderOpen(false)}
           contacto={contacto}
           logo={logo}
+          ajustes={ajustes}
         />
       )}
 
@@ -349,6 +353,7 @@ export default function App() {
         <SettingsView
           initial={contacto}
           logo={logo}
+          ajustes={ajustes}
           onSave={handleSaveSettings}
           onBack={() => setSettingsOpen(false)}
         />

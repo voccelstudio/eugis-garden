@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { generateOrdenPDF, generateNumeroOrden } from '../pdf/ordenPDF'
+import { generarPresupuestoPDF, numeroPresupuesto } from '../pdf/presupuestoPDF'
+import { compartirPDF } from '../lib/share.js'
+import { construirMensajePresupuesto, waLink } from '../lib/whatsapp.js'
+import { formatGs } from '../domain/dinero.js'
 import { isEditable, fmt } from '../data/medidas'
 
 function subtitulo(item) {
@@ -19,10 +23,13 @@ export default function OrderView({
   onBack,
   contacto,
   logo,
+  ajustes,
 }) {
   const [editingId, setEditingId] = useState(null)
   const [pendingUrl, setPendingUrl] = useState('')
   const [generando, setGenerando] = useState(false)
+  const [generandoPresupuesto, setGenerandoPresupuesto] = useState(false)
+  const [cliente, setCliente] = useState({ nombre: '', telefono: '', direccion: '' })
 
   const beginEdit = (id, current) => {
     setEditingId(id)
@@ -46,32 +53,130 @@ export default function OrderView({
         numero: generateNumeroOrden(),
         observaciones,
         fotos,
+        cliente,
       })
     } finally {
       setGenerando(false)
     }
   }
 
+  const handlePresupuesto = async ({ compartir = false } = {}) => {
+    if (items.length === 0) return
+    setGenerandoPresupuesto(true)
+    try {
+      const numero = numeroPresupuesto()
+      const { doc, total, validoHasta } = await generarPresupuestoPDF({
+        items,
+        contactoNegocio: contacto,
+        cliente,
+        logo,
+        numero,
+        observaciones,
+        ajustes,
+      })
+      const nombreArchivo = `presupuesto-${numero}.pdf`
+      const resumen = items
+        .slice(0, 8)
+        .map((it) => `- ${it.item.nombre} x ${fmt(it.qty)}${it.item.unidad ? ' ' + it.item.unidad : ''}`)
+        .join('\n') + (items.length > 8 ? `\n- ...y ${items.length - 8} ítems más` : '')
+      const mensaje = construirMensajePresupuesto({
+        clienteNombre: cliente.nombre,
+        numero,
+        total: formatGs(total),
+        validoHasta,
+        negocio: contacto.nombre || 'El Jardín de Eugenia',
+        resumen,
+      })
+      if (compartir) {
+        await compartirPDF(doc, nombreArchivo, mensaje)
+      } else {
+        doc.save(nombreArchivo)
+      }
+      return { mensaje }
+    } finally {
+      setGenerandoPresupuesto(false)
+    }
+  }
+
+  const handleWhatsApp = async () => {
+    const res = await handlePresupuesto({ compartir: false })
+    if (!res) return
+    const link = waLink(cliente.telefono, res.mensaje)
+    if (link) window.open(link, '_blank')
+    else alert('Cargá el teléfono del cliente (ej: 0981...) para abrir WhatsApp.')
+  }
+
   return (
     <div className="h-dvh flex flex-col bg-[#fdeef5] dark:bg-[#171114] text-gray-800 dark:text-gray-100 select-none">
-      <header className="flex items-center justify-between px-4 py-3 bg-emerald-700 text-white">
+      <header className="flex items-center justify-between gap-2 px-4 py-3 bg-emerald-700 text-white">
         <button
           onClick={onBack}
-          className="flex items-center gap-1 font-semibold active:scale-95 transition"
+          className="flex items-center gap-1 font-semibold active:scale-95 transition shrink-0"
         >
           <span className="text-lg leading-none">←</span> Volver
         </button>
-        <h1 className="font-bold text-lg">Orden de trabajo</h1>
-        <button
-          onClick={handlePdf}
-          disabled={items.length === 0 || generando}
-          className="flex items-center gap-1.5 bg-white text-emerald-700 font-bold px-3 py-2 rounded-full text-sm disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition shadow"
-        >
-          {generando ? <span>Generando…</span> : <span>📄 PDF</span>}
-        </button>
+        <h1 className="font-bold text-lg text-center leading-tight">Presupuesto / Orden</h1>
+        <div className="w-16" />
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4 py-4">
+      <main className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-3">
+          <h2 className="font-bold text-gray-900 dark:text-white">Datos del cliente (para presupuesto)</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              value={cliente.nombre}
+              onChange={(e) => setCliente((c) => ({ ...c, nombre: e.target.value }))}
+              placeholder="Nombre del cliente"
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            />
+            <input
+              value={cliente.telefono}
+              onChange={(e) => setCliente((c) => ({ ...c, telefono: e.target.value }))}
+              placeholder="Teléfono (WhatsApp)"
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            />
+            <input
+              value={cliente.direccion}
+              onChange={(e) => setCliente((c) => ({ ...c, direccion: e.target.value }))}
+              placeholder="Dirección / referencia"
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              onClick={() => handlePresupuesto({ compartir: false })}
+              disabled={items.length === 0 || generandoPresupuesto}
+              className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold px-4 py-2.5 rounded-full text-sm active:scale-95 transition"
+            >
+              {generandoPresupuesto ? 'Generando…' : '📄 Presupuesto PDF'}
+            </button>
+            <button
+              onClick={() => handlePresupuesto({ compartir: true })}
+              disabled={items.length === 0 || generandoPresupuesto}
+              className="bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-bold px-4 py-2.5 rounded-full text-sm active:scale-95 transition"
+            >
+              Compartir PDF
+            </button>
+            <button
+              onClick={handleWhatsApp}
+              disabled={items.length === 0 || generandoPresupuesto}
+              className="bg-[#25D366] hover:bg-[#1fb85a] disabled:opacity-40 text-white font-bold px-4 py-2.5 rounded-full text-sm active:scale-95 transition"
+            >
+              WhatsApp
+            </button>
+            <button
+              onClick={handlePdf}
+              disabled={items.length === 0 || generando}
+              className="bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 disabled:opacity-40 text-white font-bold px-4 py-2.5 rounded-full text-sm active:scale-95 transition"
+            >
+              {generando ? 'Generando…' : '🛠️ Orden de trabajo (sin precios)'}
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            El presupuesto incluye precios. La orden de trabajo es para la cuadrilla y no muestra precios.
+          </p>
+        </section>
+
         {items.length === 0 ? (
           <div className="text-center text-gray-400 dark:text-gray-500 py-16">
             <div className="text-4xl mb-2">🌿</div>

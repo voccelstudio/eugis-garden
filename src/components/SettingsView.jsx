@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { comprimirFoto } from '../lib/fotos'
 
-export default function SettingsView({ initial, logo, onSave, onBack }) {
+export default function SettingsView({ initial, logo, ajustes, onSave, onBack }) {
   const [form, setForm] = useState({ ...initial })
   const [preview, setPreview] = useState(logo)
+  const [ajustesForm, setAjustesForm] = useState({ ...ajustes })
   const [cargandoLogo, setCargandoLogo] = useState(false)
   const fileRef = useRef(null)
 
@@ -26,7 +27,16 @@ export default function SettingsView({ initial, logo, onSave, onBack }) {
   }
 
   const handleSave = () => {
-    onSave(form, preview)
+    onSave(
+      form,
+      preview,
+      {
+        ...ajustesForm,
+        validezDias: Number(ajustesForm.validezDias) || 0,
+        ivaPct: Number(ajustesForm.ivaPct) || 0,
+        descuentoPct: Number(ajustesForm.descuentoPct) || 0,
+      },
+    )
   }
 
   const inputCls =
@@ -104,6 +114,34 @@ export default function SettingsView({ initial, logo, onSave, onBack }) {
             <label className={labelCls}>Dirección</label>
             <input className={inputCls} value={form.direccion} onChange={set('direccion')} placeholder="Dirección del negocio" />
           </div>
+        </section>
+
+        {/* Presupuesto */}
+        <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
+          <h2 className="font-bold text-gray-900 dark:text-white">Presupuesto (Fase 1)</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Validez (días)</label>
+              <input className={inputCls} type="number" min="0" value={ajustesForm.validezDias} onChange={(e) => setAjustesForm((a) => ({ ...a, validezDias: e.target.value }))} />
+            </div>
+            <div>
+              <label className={labelCls}>Descuento (%)</label>
+              <input className={inputCls} type="number" min="0" max="100" value={ajustesForm.descuentoPct} onChange={(e) => setAjustesForm((a) => ({ ...a, descuentoPct: e.target.value }))} />
+            </div>
+            <div>
+              <label className={labelCls}>IVA (%)</label>
+              <input className={inputCls} type="number" min="0" value={ajustesForm.ivaPct} onChange={(e) => setAjustesForm((a) => ({ ...a, ivaPct: e.target.value }))} />
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                <input type="checkbox" checked={!!ajustesForm.ivaIncluido} onChange={(e) => setAjustesForm((a) => ({ ...a, ivaIncluido: e.target.checked }))} />
+                IVA incluido en precios
+              </label>
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            El IVA es informativo en el presupuesto (no es factura legal).
+          </p>
         </section>
 
         <button

@@ -1,4 +1,5 @@
 import { isEditable, fmt } from '../data/medidas'
+import { formatGs } from '../domain/dinero.js'
 
 export default function ItemList({ item, qty, onAdd, onSub, onSetQty }) {
   const editable = isEditable(item)
@@ -21,6 +22,10 @@ export default function ItemList({ item, qty, onAdd, onSub, onSetQty }) {
         <div className="text-xs text-gray-500 dark:text-gray-400">
           {item.detalle ? `${item.detalle} · ` : ''}
           {item.descripcion}
+        </div>
+        <div className="text-sm font-semibold mt-0.5 text-emerald-700 dark:text-emerald-400">
+          {item.precio ? formatGs(item.precio) : <span className="text-gray-400 dark:text-gray-500 font-normal">A consultar</span>}
+          {item.precio ? <span className="text-xs font-normal text-gray-500 dark:text-gray-400"> / {item.unidad}</span> : null}
         </div>
       </div>
 
