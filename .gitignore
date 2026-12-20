@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Backups / exports (datos locales)
+*.backup.json
+/exports
+
+# Env
+.env
+.env.*
+!.env.example

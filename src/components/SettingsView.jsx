@@ -1,21 +1,28 @@
 import { useRef, useState } from 'react'
+import { comprimirFoto } from '../lib/fotos'
 
 export default function SettingsView({ initial, logo, onSave, onBack }) {
   const [form, setForm] = useState({ ...initial })
   const [preview, setPreview] = useState(logo)
+  const [cargandoLogo, setCargandoLogo] = useState(false)
   const fileRef = useRef(null)
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
-  const onPickFile = (e) => {
+  const onPickFile = async (e) => {
     const file = e.target.files && e.target.files[0]
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      setPreview(reader.result)
+    setCargandoLogo(true)
+    try {
+      const dataUrl = await comprimirFoto(file, 400, 0.85)
+      setPreview(dataUrl)
+    } catch (err) {
+      console.error('No se pudo procesar el logo', err)
+      alert('No se pudo cargar el logo. Probá con otra imagen.')
+    } finally {
+      setCargandoLogo(false)
+      e.target.value = ''
     }
-    reader.readAsDataURL(file)
-    e.target.value = ''
   }
 
   const handleSave = () => {
@@ -53,9 +60,10 @@ export default function SettingsView({ initial, logo, onSave, onBack }) {
             <div className="flex flex-col gap-2">
               <button
                 onClick={() => fileRef.current && fileRef.current.click()}
-                className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 text-sm active:scale-95 transition"
+                disabled={cargandoLogo}
+                className="rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold px-4 py-2.5 text-sm active:scale-95 transition"
               >
-                {preview ? 'Cambiar logo' : 'Cargar logo'}
+                {cargandoLogo ? 'Procesando…' : preview ? 'Cambiar logo' : 'Cargar logo'}
               </button>
               {preview && (
                 <button

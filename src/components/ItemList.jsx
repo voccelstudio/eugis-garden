@@ -1,8 +1,4 @@
-import { isEditable } from '../data/medidas'
-
-function fmt(n) {
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)
-}
+import { isEditable, fmt } from '../data/medidas'
 
 export default function ItemList({ item, qty, onAdd, onSub, onSetQty }) {
   const editable = isEditable(item)

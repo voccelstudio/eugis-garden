@@ -7,6 +7,7 @@ export function isEditable(item) {
 
 // Formatea cantidades evitando ruido de decimales en floats (p. ej. 0.1 + 0.2).
 export function fmt(n) {
-  if (typeof n !== 'number' || isNaN(n)) return '0'
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)
+  if (typeof n !== 'number' || Number.isNaN(n)) return '0'
+  const num = Number(n)
+  return Number.isInteger(num) ? String(num) : String(Math.round(num * 100) / 100)
 }

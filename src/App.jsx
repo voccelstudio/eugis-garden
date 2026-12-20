@@ -10,6 +10,7 @@ import OrderView from './components/OrderView'
 import SettingsView from './components/SettingsView'
 import { fmt } from './data/medidas'
 import { loadContacto, loadLogo, saveContacto, saveLogo } from './store'
+import { usePersistentState } from './lib/usePersistentState'
 
 const DARK_KEY = 'eugi_dark'
 
@@ -31,9 +32,9 @@ export default function App() {
   const [tamano, setTamano] = useState('todos')
   const [mantenimiento, setMantenimiento] = useState('todos')
   const [busqueda, setBusqueda] = useState('')
-  const [list, setList] = useState({}) // id -> cantidad
-  const [fotos, setFotos] = useState({}) // id -> url de imagen
-  const [observaciones, setObservaciones] = useState({}) // id -> texto
+  const [list, setList] = usePersistentState('eugi_borrador_list', {}) // id -> cantidad
+  const [fotos, setFotos] = usePersistentState('eugi_borrador_fotos', {}) // id -> url de imagen
+  const [observaciones, setObservaciones] = usePersistentState('eugi_borrador_obs', {}) // id -> texto
   const [listOpen, setListOpen] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)

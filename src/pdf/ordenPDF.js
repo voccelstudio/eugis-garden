@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf'
+import { fmt } from '../data/medidas'
 
 const MARGIN = 14
 const PAGE_W = 210
@@ -8,11 +8,6 @@ const CONTENT_W = PAGE_W - MARGIN * 2
 const VERDE = [16, 122, 87]
 const GRIS = [120, 120, 120]
 const NEGRO = [40, 40, 40]
-
-function fmt(n) {
-  if (typeof n !== 'number' || isNaN(n)) return '0'
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100)
-}
 
 function urlToDataUrl(url) {
   return new Promise((resolve) => {
@@ -98,6 +93,7 @@ export function generateNumeroOrden() {
 }
 
 export async function generateOrdenPDF({ plantas, contacto, logo, numero, observaciones, fotos }) {
+  const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   drawHeader(doc, logo)
 

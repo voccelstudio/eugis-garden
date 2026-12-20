@@ -139,7 +139,7 @@ export const plants = [
     descripcion: 'Frutal muy usado en patios paraguayos.',
   },
   {
-    id: 'yvyra-pytã',
+    id: 'yvyra-pyta',
     nombre: 'Yvyra pytã',
     cientifico: 'Peltophorum dubium',
     categoria: 'arboles',
@@ -150,7 +150,7 @@ export const plants = [
     kidsFriendly: false,
     mantenimiento: 'bajo',
     precio: 300000,
-    imagen: 'img/yvyra-pytã.jpg',
+    imagen: 'img/yvyra-pyta.jpg',
     descripcion: 'Árbol nativo de flor amarilla, ideal para parques.',
   },
   {
