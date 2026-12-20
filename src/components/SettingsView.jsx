@@ -139,6 +139,14 @@ export default function SettingsView({ initial, logo, ajustes, onSave, onBack })
               </label>
             </div>
           </div>
+          <div>
+            <label className={labelCls}>Notas del presupuesto (opcional)</label>
+            <textarea className={inputCls} rows={2} value={ajustesForm.notasPresupuesto || ''} onChange={(e) => setAjustesForm((a) => ({ ...a, notasPresupuesto: e.target.value }))} placeholder="Ej: Transporte no incluido / mantenimiento mensual opcional" />
+          </div>
+          <div>
+            <label className={labelCls}>Plantilla WhatsApp (variables: {'{{nombre}} {{numero}} {{resumen}} {{total}} {{validoHasta}} {{negocio}}'})</label>
+            <textarea className={inputCls} rows={5} value={ajustesForm.plantillaPresupuesto || ''} onChange={(e) => setAjustesForm((a) => ({ ...a, plantillaPresupuesto: e.target.value }))} />
+          </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             El IVA es informativo en el presupuesto (no es factura legal).
           </p>

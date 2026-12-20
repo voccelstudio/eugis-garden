@@ -79,6 +79,7 @@ export default function OrderView({
         .slice(0, 8)
         .map((it) => `- ${it.item.nombre} x ${fmt(it.qty)}${it.item.unidad ? ' ' + it.item.unidad : ''}`)
         .join('\n') + (items.length > 8 ? `\n- ...y ${items.length - 8} ítems más` : '')
+      const plantilla = ajustes?.plantillaPresupuesto
       const mensaje = construirMensajePresupuesto({
         clienteNombre: cliente.nombre,
         numero,
@@ -86,6 +87,7 @@ export default function OrderView({
         validoHasta,
         negocio: contacto.nombre || 'El Jardín de Eugenia',
         resumen,
+        plantilla,
       })
       if (compartir) {
         await compartirPDF(doc, nombreArchivo, mensaje)
