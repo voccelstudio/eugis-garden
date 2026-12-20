@@ -1,9 +1,20 @@
-export default function ProjectView({ proyecto, onChange, onContinue }) {
+import { useState } from 'react'
+import { loadClientes, clienteAProyecto, direccionPrincipal } from '../lib/clientes.js'
+
+export default function ProjectView({ proyecto, onChange, onContinue, onOpenClients }) {
   const set = (key) => (e) => onChange({ ...proyecto, [key]: e.target.value })
+  const [clientes] = useState(() => loadClientes())
+  const [clienteId, setClienteId] = useState(proyecto?.clienteId || '')
 
   const inputCls =
     'w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
   const labelCls = 'text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1 block'
+
+  const seleccionarCliente = (id) => {
+    setClienteId(id)
+    const c = clientes.find((x) => x.id === id)
+    if (c) onChange({ ...proyecto, ...clienteAProyecto(c, direccionPrincipal(c)) })
+  }
 
   const mapsHref = proyecto.mapsUrl?.trim() ||
     (proyecto.ubicacion?.trim()
@@ -18,6 +29,38 @@ export default function ProjectView({ proyecto, onChange, onContinue }) {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Registrá el cliente y la obra antes de seleccionar plantas, trabajos y accesorios.
           </p>
+        </div>
+
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">Cliente guardado</span>
+            {onOpenClients && (
+              <button onClick={onOpenClients} className="text-xs font-bold text-emerald-700 dark:text-emerald-400 underline">
+                Administrar clientes →
+              </button>
+            )}
+          </div>
+          <select className={inputCls} value={clienteId} onChange={(e) => seleccionarCliente(e.target.value)}>
+            <option value="">— Nuevo / sin cliente guardado —</option>
+            {clientes.map((c) => (
+              <option key={c.id} value={c.id}>{c.nombre}{c.telefono ? ` · ${c.telefono}` : ''}</option>
+            ))}
+          </select>
+          {clienteId && (
+            <button
+              onClick={() => {
+                const c = clientes.find((x) => x.id === clienteId)
+                if (!c) return
+                const dirs = c.direcciones || []
+                const idx = dirs.findIndex((d) => d.id === proyecto.direccionId)
+                const next = dirs[(idx + 1) % dirs.length]
+                if (next) onChange({ ...proyecto, ...clienteAProyecto(c, next) })
+              }}
+              className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 underline"
+            >
+              Cambiar dirección del cliente →
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

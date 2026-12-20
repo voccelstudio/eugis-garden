@@ -44,29 +44,19 @@ function addDays(date, days) {
   return d
 }
 
+// Compatibilidad: si no se pasa número, se genera uno con el formato nuevo.
 export function numeroPresupuesto() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  const base = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
-  const key = 'eugi_presupuesto_counter'
   try {
-    const today = `${pad(d.getDate())}${pad(d.getMonth() + 1)}${String(d.getFullYear()).slice(2)}`
-    const stored = localStorage.getItem(key)
-    let { date, seq } = stored ? JSON.parse(stored) : { date: '', seq: 0 }
-    if (date !== today) {
-      seq = 0
-      date = today
-    }
-    seq += 1
-    localStorage.setItem(key, JSON.stringify({ date, seq }))
-    return `P-${base}-${String(seq).padStart(3, '0')}`
+    // import dinámico evitando circularidad con el módulo del DOM
+    return globalThis.__eugiNumeroPresupuesto?.() || `P-${new Date().getFullYear()}-0001`
   } catch {
-    return `P-${base}-001`
+    return `P-${new Date().getFullYear()}-0001`
   }
 }
 
 export async function generarPresupuestoPDF({
   items,
+  additionalItems = [],
   contactoNegocio,
   cliente,
   logo,
@@ -154,40 +144,47 @@ export async function generarPresupuestoPDF({
   })
   yPos += 8
 
-  const calcItems = items.map((it) => ({
-    cantidad: Number(it.qty) || 0,
-    precioUnit: Number(it.item?.precio) || 0,
-  }))
+  const filas = [
+    ...items.map((it) => ({
+      nombre: (it.item?.nombre || 'Ítem') + (it.item?.unidad ? ` (${it.item.unidad})` : ''),
+      cantidad: Number(it.qty) || 0,
+      precioUnit: Number(it.item?.precio) || 0,
+      observacion: observaciones?.[it.item?.id] || '',
+    })),
+    ...(additionalItems || []).map((a) => ({
+      nombre: `${a.descripcion || 'Adicional'}${a.unidad ? ` (${a.unidad})` : ''}`,
+      cantidad: Number(a.cantidad) || 0,
+      precioUnit: Number(a.precioUnit) || 0,
+      observacion: a.notas || '',
+    })),
+  ]
   const totales = calcularTotales({
-    items: calcItems,
+    items: filas,
     descuentoPct: Number(ajustes?.descuentoPct || 0),
     ivaIncluido: ajustes?.ivaIncluido !== false,
     ivaPct: Number(ajustes?.ivaPct ?? 10),
   })
 
   doc.setFontSize(8.5)
-  items.forEach((it, idx) => {
+  filas.forEach((fila, idx) => {
     yPos = ensurePage(doc, yPos, 8)
     const fill = idx % 2 === 0 ? [243, 245, 242] : [255, 255, 255]
     doc.setFillColor(...fill)
     doc.rect(MARGIN, yPos, tableW, 8, 'F')
     doc.setTextColor(...NEGRO)
-    const precio = Number(it.item?.precio) || 0
-    const sub = Math.round((Number(it.qty) || 0) * precio)
+    const sub = Math.round(fila.cantidad * fila.precioUnit)
     doc.text(String(idx + 1), colX[0] + 2, yPos + 5.5)
-    const nombreItem = it.item.nombre + (it.item.unidad ? ` (${it.item.unidad})` : '')
-    doc.text(nombreItem, colX[1] + 2, yPos + 5.5, { maxWidth: colX[2] - colX[1] - 4 })
-    doc.text(fmt(it.qty), colX[2] + 2, yPos + 5.5)
-    doc.text(precio ? formatGs(precio) : 'A consultar', colX[4] - 2, yPos + 5.5, { align: 'right' })
-    doc.text(precio ? formatGs(sub) : '-', PAGE_W - MARGIN - 2, yPos + 5.5, { align: 'right' })
+    doc.text(fila.nombre, colX[1] + 2, yPos + 5.5, { maxWidth: colX[2] - colX[1] - 4 })
+    doc.text(fmt(fila.cantidad), colX[2] + 2, yPos + 5.5)
+    doc.text(fila.precioUnit ? formatGs(fila.precioUnit) : 'A consultar', colX[4] - 2, yPos + 5.5, { align: 'right' })
+    doc.text(fila.precioUnit ? formatGs(sub) : '-', PAGE_W - MARGIN - 2, yPos + 5.5, { align: 'right' })
     yPos += 8
 
-    const obs = observaciones?.[it.item.id]
-    if (obs) {
+    if (fila.observacion) {
       yPos = ensurePage(doc, yPos, 6)
       doc.setFontSize(7.5)
       doc.setTextColor(...GRIS)
-      doc.text(`Obs: ${obs}`, colX[1] + 2, yPos + 4, { maxWidth: tableW - 20 })
+      doc.text(`Obs: ${fila.observacion}`, colX[1] + 2, yPos + 4, { maxWidth: tableW - 20 })
       doc.setFontSize(8.5)
       yPos += 6
     }

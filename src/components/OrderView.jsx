@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { generateOrdenPDF, generateNumeroOrden } from '../pdf/ordenPDF'
-import { generarPresupuestoPDF, numeroPresupuesto } from '../pdf/presupuestoPDF'
+import { generateOrdenPDF } from '../pdf/ordenPDF'
+import { generarPresupuestoPDF } from '../pdf/presupuestoPDF'
 import { compartirPDF } from '../lib/share.js'
 import { construirMensajePresupuesto, waLink } from '../lib/whatsapp.js'
 import { formatGs } from '../domain/dinero.js'
+import { calcularTotales } from '../domain/totales.js'
 import { isEditable, fmt } from '../data/medidas'
+import { upsertDocumento, numeroDocumento, cambiarEstado } from '../lib/documentos.js'
+import AdditionalItemsEditor from './AdditionalItemsEditor.jsx'
 
 function subtitulo(item) {
   return (item && item.cientifico) || (item && item.detalle) || ''
@@ -27,11 +30,18 @@ export default function OrderView({
   proyecto,
   onProyectoChange,
   onNuevoProyecto,
+  onOpenClients,
+  onOpenHistory,
+  documentoInicial,
 }) {
   const [editingId, setEditingId] = useState(null)
   const [pendingUrl, setPendingUrl] = useState('')
   const [generando, setGenerando] = useState(false)
   const [generandoPresupuesto, setGenerandoPresupuesto] = useState(false)
+  const [additionalItems, setAdditionalItems] = useState(() => documentoInicial?.additionalItems || [])
+  const [estadoDoc, setEstadoDoc] = useState(documentoInicial?.estado || 'borrador')
+  const [numeroDoc, setNumeroDoc] = useState(documentoInicial?.numero || '')
+  const [docId, setDocId] = useState(documentoInicial?.id || '')
   const cliente = {
     nombre: proyecto?.nombreCliente || '',
     telefono: proyecto?.telefono || '',
@@ -54,20 +64,48 @@ export default function OrderView({
     setPendingUrl('')
   }
 
+  const guardarDocumento = (tipo, datos) => {
+    const id = docId || undefined
+    const numero = numeroDoc || numeroDocumento(tipo)
+    if (!numeroDoc) setNumeroDoc(numero)
+    const doc = upsertDocumento({
+      id,
+      tipo,
+      numero,
+      estado: tipo === 'presupuesto' ? estadoDoc : 'borrador',
+      clienteId: proyecto?.clienteId || '',
+      cliente,
+      proyecto,
+      items,
+      additionalItems,
+      fotos,
+      observaciones,
+      ajustes,
+      notas: '',
+      ...datos,
+    })
+    setDocId(doc.id)
+    return doc
+  }
+
   const handlePdf = async () => {
     if (items.length === 0) return
     setGenerando(true)
     try {
+      const numero = numeroDoc || numeroDocumento('orden')
+      const doc = guardarDocumento('orden', { numero })
       await generateOrdenPDF({
         plantas: items,
         contacto,
         logo,
-        numero: generateNumeroOrden(),
+        numero,
         observaciones,
         fotos,
         cliente,
         proyecto,
       })
+      alert(`Orden de trabajo ${numero} generada y guardada en el historial.`)
+      return doc
     } finally {
       setGenerando(false)
     }
@@ -77,9 +115,19 @@ export default function OrderView({
     if (items.length === 0) return
     setGenerandoPresupuesto(true)
     try {
-      const numero = numeroPresupuesto()
+      const numero = numeroDoc || numeroDocumento('presupuesto')
+      const totales = calcularTotales({
+        items: [
+          ...items.map((it) => ({ cantidad: Number(it.qty) || 0, precioUnit: Number(it.item?.precio) || 0 })),
+          ...additionalItems.map((a) => ({ cantidad: Number(a.cantidad) || 0, precioUnit: Number(a.precioUnit) || 0 })),
+        ],
+        descuentoPct: Number(ajustes?.descuentoPct || 0),
+        ivaIncluido: ajustes?.ivaIncluido !== false,
+        ivaPct: Number(ajustes?.ivaPct ?? 10),
+      })
       const { doc, total, validoHasta } = await generarPresupuestoPDF({
         items,
+        additionalItems,
         contactoNegocio: contacto,
         cliente,
         logo,
@@ -88,6 +136,7 @@ export default function OrderView({
         ajustes,
         proyecto,
       })
+      guardarDocumento('presupuesto', { numero, totales })
       const slug = (cliente.nombre || 'cliente')
         .toLowerCase()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -147,10 +196,41 @@ export default function OrderView({
             <div>
               <h2 className="font-bold text-gray-900 dark:text-white">Proyecto / cliente</h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Estos datos vienen de la sección Proyecto y se usan en el presupuesto y la orden.</p>
+              {numeroDoc && (
+                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-1">Documento: {numeroDoc}</p>
+              )}
             </div>
-            <button onClick={onNuevoProyecto} className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 underline underline-offset-2">
-              Nuevo proyecto
-            </button>
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <button onClick={onNuevoProyecto} className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 underline underline-offset-2">
+                Nuevo proyecto
+              </button>
+              {onOpenClients && (
+                <button onClick={onOpenClients} className="text-xs font-semibold text-gray-500 dark:text-gray-400 underline">
+                  👥 Clientes
+                </button>
+              )}
+              {onOpenHistory && (
+                <button onClick={onOpenHistory} className="text-xs font-semibold text-gray-500 dark:text-gray-400 underline">
+                  📂 Historial
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Estado:</label>
+            <select
+              value={estadoDoc}
+              onChange={(e) => {
+                setEstadoDoc(e.target.value)
+                if (docId) cambiarEstado(docId, e.target.value)
+              }}
+              className="text-xs border border-gray-300 dark:border-gray-600 rounded-full px-2 py-1.5 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100"
+            >
+              {['borrador', 'enviado', 'aceptado', 'rechazado', 'vencido'].map((e) => (
+                <option key={e} value={e}>{e}</option>
+              ))}
+            </select>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -196,6 +276,8 @@ export default function OrderView({
             El presupuesto incluye precios. La orden de trabajo es para la cuadrilla y no muestra precios.
           </p>
         </section>
+
+        <AdditionalItemsEditor items={additionalItems} onChange={setAdditionalItems} />
 
         {items.length === 0 ? (
           <div className="text-center text-gray-400 dark:text-gray-500 py-16">

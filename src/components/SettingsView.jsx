@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { comprimirFoto } from '../lib/fotos'
 import { formatGs } from '../domain/dinero.js'
 import { normalizarPrecioInput, getOverrideForItem, setOverrideForItem } from '../lib/precios.js'
+import BackupSettings from './BackupSettings.jsx'
 
 const TABS = [
   { id: 'plantas', label: 'Plantas' },
@@ -145,6 +146,8 @@ export default function SettingsView({
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+        <BackupSettings />
+
         {/* Logo */}
         <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4">
           <h2 className="font-bold text-gray-900 dark:text-white mb-3">Logo del negocio</h2>

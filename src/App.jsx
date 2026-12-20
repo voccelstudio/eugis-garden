@@ -9,6 +9,8 @@ import ShoppingList from './components/ShoppingList'
 import OrderView from './components/OrderView'
 import SettingsView from './components/SettingsView'
 import ProjectView from './components/ProjectView'
+import ClientsView from './components/ClientsView.jsx'
+import HistoryView from './components/HistoryView.jsx'
 import { fmt } from './data/medidas'
 import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjustes } from './store'
 import { loadPreciosOverrides, savePreciosOverrides } from './lib/precios.js'
@@ -41,6 +43,9 @@ export default function App() {
   const [listOpen, setListOpen] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [clientsOpen, setClientsOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [documentoInicial, setDocumentoInicial] = useState(null)
   const [contacto, setContacto] = useState(() => loadContacto())
   const [logo, setLogo] = useState(() => loadLogo())
   const [ajustes, setAjustes] = useState(() => loadAjustes())
@@ -49,6 +54,8 @@ export default function App() {
   const [filtersHidden, setFiltersHidden] = useState(false)
   const [tab, setTab] = useState('proyecto') // proyecto | plantas | trabajos | accesorios
   const [proyecto, setProyecto] = usePersistentState('eugi_proyecto_actual', {
+    clienteId: '',
+    direccionId: '',
     nombreCliente: '',
     telefono: '',
     email: '',
@@ -87,6 +94,32 @@ export default function App() {
   }, [dark])
 
   const toggleDark = () => setDark((d) => !d)
+
+  // Cuando se importa/restaura un backup desde Configuración, recargamos el estado en memoria.
+  useEffect(() => {
+    const onRestored = () => {
+      setContacto(loadContacto())
+      setLogo(loadLogo())
+      setAjustes(loadAjustes())
+      setPreciosOverrides(loadPreciosOverrides())
+      try {
+        setList(JSON.parse(localStorage.getItem('eugi_borrador_list') || '{}'))
+        setFotos(JSON.parse(localStorage.getItem('eugi_borrador_fotos') || '{}'))
+        setObservaciones(JSON.parse(localStorage.getItem('eugi_borrador_obs') || '{}'))
+        setProyecto(JSON.parse(localStorage.getItem('eugi_proyecto_actual') || '{}'))
+      } catch {
+        /* ignore */
+      }
+      try {
+        setDark(localStorage.getItem('eugi_dark') === 'true')
+      } catch {
+        /* ignore */
+      }
+      setSettingsOpen(false)
+    }
+    window.addEventListener('eugi:restored', onRestored)
+    return () => window.removeEventListener('eugi:restored', onRestored)
+  }, [setList, setFotos, setObservaciones, setProyecto])
 
   const plants = useMemo(() => aplicarOverridesPrecios(plantsBase, preciosOverrides), [preciosOverrides])
   const trabajos = useMemo(() => aplicarOverridesPrecios(trabajosBase, preciosOverrides), [preciosOverrides])
@@ -175,6 +208,8 @@ export default function App() {
     if (!window.confirm('¿Empezar un proyecto nuevo? Se limpiará la selección actual.')) return
     clear()
     setProyecto({
+      clienteId: '',
+      direccionId: '',
       nombreCliente: '',
       telefono: '',
       email: '',
@@ -191,6 +226,35 @@ export default function App() {
 
   const setObservacion = (id, texto) => {
     setObservaciones((o) => ({ ...o, [id]: texto }))
+  }
+
+  const abrirDocumento = (doc) => {
+    if (!doc) return
+    const nuevosItems = {}
+    for (const it of doc.items || []) {
+      const id = it.item?.id || it.id
+      if (id) nuevosItems[id] = Number(it.qty) || 0
+    }
+    setList(nuevosItems)
+    setFotos(doc.fotos || {})
+    setObservaciones(doc.observaciones || {})
+    setProyecto({
+      clienteId: doc.clienteId || '',
+      direccionId: doc.cliente?.direccionId || '',
+      nombreCliente: doc.cliente?.nombre || '',
+      telefono: doc.cliente?.telefono || '',
+      email: doc.cliente?.email || '',
+      ruc: doc.cliente?.ruc || '',
+      nombreProyecto: doc.proyecto?.nombreProyecto || '',
+      ubicacion: doc.cliente?.direccion || '',
+      mapsUrl: doc.cliente?.mapsUrl || '',
+      fecha: doc.proyecto?.fecha || '',
+      tipo: doc.proyecto?.tipo || '',
+      descripcion: doc.proyecto?.descripcion || '',
+    })
+    setDocumentoInicial(doc)
+    setHistoryOpen(false)
+    setOrderOpen(true)
   }
 
   const handleSaveSettings = (nuevoContacto, nuevoLogo, nuevosAjustes) => {
@@ -221,6 +285,20 @@ export default function App() {
             aria-label="Cambiar modo claro/oscuro"
           >
             {dark ? '☀️' : '🌙'}
+          </button>
+          <button
+            onClick={() => setHistoryOpen(true)}
+            className="grid place-items-center w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 text-xl transition"
+            aria-label="Historial de documentos"
+          >
+            📂
+          </button>
+          <button
+            onClick={() => setClientsOpen(true)}
+            className="grid place-items-center w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 text-xl transition"
+            aria-label="Clientes"
+          >
+            👥
           </button>
           <button
             onClick={() => setSettingsOpen(true)}
@@ -277,6 +355,7 @@ export default function App() {
           <ProjectView
             proyecto={proyecto}
             onChange={setProyecto}
+            onOpenClients={() => setClientsOpen(true)}
             onContinue={() => {
               if (!String(proyecto.nombreCliente || '').trim()) {
                 alert('Cargá al menos el nombre del cliente para continuar.')
@@ -406,6 +485,32 @@ export default function App() {
           proyecto={proyecto}
           onProyectoChange={setProyecto}
           onNuevoProyecto={nuevoProyecto}
+          onOpenClients={() => { setOrderOpen(false); setClientsOpen(true) }}
+          onOpenHistory={() => { setOrderOpen(false); setHistoryOpen(true) }}
+          documentoInicial={documentoInicial}
+        />
+      )}
+
+      {/* Clientes */}
+      {clientsOpen && (
+        <ClientsView
+          onSeleccionar={(datosProyecto) => {
+            setProyecto((p) => ({ ...p, ...datosProyecto }))
+            setClientsOpen(false)
+            setTab('proyecto')
+          }}
+          onBack={() => setClientsOpen(false)}
+        />
+      )}
+
+      {/* Historial */}
+      {historyOpen && (
+        <HistoryView
+          contacto={contacto}
+          logo={logo}
+          ajustes={ajustes}
+          onAbrir={abrirDocumento}
+          onBack={() => setHistoryOpen(false)}
         />
       )}
 
