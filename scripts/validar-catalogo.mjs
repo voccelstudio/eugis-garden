@@ -3,7 +3,10 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { plants, categories } from '../src/data/plants.js'
 import { trabajos } from '../src/data/trabajos.js'
-import { accesorios } from '../src/data/accesorios.js'
+import { accesorios as accesoriosBase } from '../src/data/accesorios.js'
+import { expandirTamanos } from '../src/data/tamanos.js'
+
+const accesorios = expandirTamanos(accesoriosBase)
 
 const ENUMS = {
   luz: ['sol', 'media', 'sombra'],

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { generateOrdenPDF } from '../pdf/ordenPDF'
 import { generarPresupuestoPDF } from '../pdf/presupuestoPDF'
 import { compartirPDF } from '../lib/share.js'
@@ -8,6 +8,7 @@ import { calcularTotales } from '../domain/totales.js'
 import { isEditable, fmt } from '../data/medidas'
 import { upsertDocumento, numeroDocumento, cambiarEstado } from '../lib/documentos.js'
 import AdditionalItemsEditor from './AdditionalItemsEditor.jsx'
+import { comprimirFoto } from '../lib/fotos.js'
 
 function subtitulo(item) {
   return (item && item.cientifico) || (item && item.detalle) || ''
@@ -42,6 +43,9 @@ export default function OrderView({
   const [estadoDoc, setEstadoDoc] = useState(documentoInicial?.estado || 'borrador')
   const [numeroDoc, setNumeroDoc] = useState(documentoInicial?.numero || '')
   const [docId, setDocId] = useState(documentoInicial?.id || '')
+  const [procesandoFoto, setProcesandoFoto] = useState(false)
+  const fileRef = useRef(null)
+  const fotoTargetId = useRef(null)
   const cliente = {
     nombre: proyecto?.nombreCliente || '',
     telefono: proyecto?.telefono || '',
@@ -62,6 +66,25 @@ export default function OrderView({
     onFoto(id, pendingUrl.trim())
     setEditingId(null)
     setPendingUrl('')
+  }
+
+  const onPickFoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const id = fotoTargetId.current
+    if (!file || !id) return
+    setProcesandoFoto(true)
+    try {
+      const dataUrl = await comprimirFoto(file, 900, 0.72)
+      onFoto(id, dataUrl)
+      setEditingId(null)
+      setPendingUrl('')
+    } catch (err) {
+      console.error(err)
+      alert('No se pudo procesar la foto. Probá con otra imagen.')
+    } finally {
+      setProcesandoFoto(false)
+    }
   }
 
   const guardarDocumento = (tipo, datos) => {
@@ -327,12 +350,23 @@ export default function OrderView({
                           placeholder="Pegá el link de la foto (Imgur)"
                           className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg px-2.5 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-400"
                         />
+                        <button
+                          onClick={() => {
+                            fotoTargetId.current = id
+                            fileRef.current?.click()
+                          }}
+                          disabled={procesandoFoto}
+                          className="w-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 font-semibold text-sm rounded-lg py-2 active:scale-95 disabled:opacity-50"
+                        >
+                          {procesandoFoto ? 'Procesando…' : '📷 Subir foto desde el dispositivo'}
+                        </button>
+                        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFoto} />
                         <div className="flex gap-2">
                           <button
                             onClick={() => saveFoto(id)}
                             className="flex-1 bg-emerald-600 text-white font-semibold text-sm rounded-lg py-2 active:scale-95"
                           >
-                            Guardar
+                            Guardar link
                           </button>
                           <button
                             onClick={() => setEditingId(null)}

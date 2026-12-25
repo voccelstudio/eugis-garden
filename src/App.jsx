@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { plants as plantsBase } from './data/plants'
 import { trabajos as trabajosBase } from './data/trabajos'
 import { accesorios as accesoriosBase } from './data/accesorios'
+import { expandirTamanos } from './data/tamanos.js'
 import FiltersBar from './components/FiltersBar'
 import PlantCard from './components/PlantCard'
 import ItemList from './components/ItemList'
@@ -123,7 +124,10 @@ export default function App() {
 
   const plants = useMemo(() => aplicarOverridesPrecios(plantsBase, preciosOverrides), [preciosOverrides])
   const trabajos = useMemo(() => aplicarOverridesPrecios(trabajosBase, preciosOverrides), [preciosOverrides])
-  const accesorios = useMemo(() => aplicarOverridesPrecios(accesoriosBase, preciosOverrides), [preciosOverrides])
+  const accesorios = useMemo(
+    () => aplicarOverridesPrecios(expandirTamanos(accesoriosBase), preciosOverrides),
+    [preciosOverrides],
+  )
 
   const filtered = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
