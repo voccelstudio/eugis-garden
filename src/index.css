@@ -32,3 +32,9 @@ textarea {
 button {
   touch-action: manipulation;
 }
+
+/* Evita renderizar fuera de pantalla las 124 tarjetas del catálogo */
+.plant-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}

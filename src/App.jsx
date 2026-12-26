@@ -7,16 +7,45 @@ import FiltersBar from './components/FiltersBar'
 import PlantCard from './components/PlantCard'
 import ItemList from './components/ItemList'
 import ShoppingList from './components/ShoppingList'
-import OrderView from './components/OrderView'
-import SettingsView from './components/SettingsView'
 import ProjectView from './components/ProjectView'
-import ClientsView from './components/ClientsView.jsx'
-import HistoryView from './components/HistoryView.jsx'
 import { fmt } from './data/medidas'
 import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjustes } from './store'
 import { loadPreciosOverrides, savePreciosOverrides } from './lib/precios.js'
 import { aplicarOverridesPrecios } from './lib/catalogo.js'
 import { usePersistentState } from './lib/usePersistentState'
+
+const lazy = (loader) => {
+  let p
+  return (props) => {
+    const C = useLazyComponent(loader, () => (p ??= loader()))
+    return C ? <C {...props} /> : null
+  }
+}
+
+function useLazyComponent(loader, getPromise) {
+  const [Comp, setComp] = useState(() => window.__eugiLazy?.get(loader) || null)
+  useEffect(() => {
+    if (Comp) return
+    let alive = true
+    getPromise().then((m) => {
+      if (!alive) return
+      window.__eugiLazy = window.__eugiLazy || new Map()
+      window.__eugiLazy.set(loader, m.default)
+      setComp(() => m.default)
+    })
+    return () => { alive = false }
+  }, [Comp, getPromise, loader])
+  return Comp
+}
+
+const loadOrderView = () => import('./components/OrderView')
+const loadSettingsView = () => import('./components/SettingsView')
+const loadClientsView = () => import('./components/ClientsView.jsx')
+const loadHistoryView = () => import('./components/HistoryView.jsx')
+const OrderViewLazy = lazy(loadOrderView)
+const SettingsViewLazy = lazy(loadSettingsView)
+const ClientsViewLazy = lazy(loadClientsView)
+const HistoryViewLazy = lazy(loadHistoryView)
 
 const DARK_KEY = 'eugi_dark'
 
@@ -472,7 +501,7 @@ export default function App() {
 
       {/* Sección de selección final */}
       {orderOpen && (
-        <OrderView
+        <OrderViewLazy
           items={listItems}
           fotos={fotos}
           observaciones={observaciones}
@@ -497,7 +526,7 @@ export default function App() {
 
       {/* Clientes */}
       {clientsOpen && (
-        <ClientsView
+        <ClientsViewLazy
           onSeleccionar={(datosProyecto) => {
             setProyecto((p) => ({ ...p, ...datosProyecto }))
             setClientsOpen(false)
@@ -509,7 +538,7 @@ export default function App() {
 
       {/* Historial */}
       {historyOpen && (
-        <HistoryView
+        <HistoryViewLazy
           contacto={contacto}
           logo={logo}
           ajustes={ajustes}
@@ -520,7 +549,7 @@ export default function App() {
 
       {/* Configuración */}
       {settingsOpen && (
-        <SettingsView
+        <SettingsViewLazy
           initial={contacto}
           logo={logo}
           ajustes={ajustes}

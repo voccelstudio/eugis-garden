@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { categoriaLabel } from '../data/plants'
 
 const categoriasIcon = {
@@ -31,13 +32,20 @@ function Tag({ children, active = false }) {
   )
 }
 
-export default function PlantCard({ plant, qty, onAdd, onSub }) {
+function PlantCard({ plant, qty, onAdd, onSub }) {
   return (
-    <div className="flex flex-col rounded-2xl bg-white dark:bg-[#241c21] shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 overflow-hidden">
+    <div className="plant-card flex flex-col rounded-2xl bg-white dark:bg-[#241c21] shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 overflow-hidden">
       {/* Foto / placeholder */}
       <div className="relative aspect-[4/3] bg-gradient-to-br from-emerald-100 to-green-50 flex items-center justify-center">
         {plant.imagen ? (
-          <img src={plant.imagen} alt={plant.nombre} className="w-full h-full object-cover" />
+          <img
+            src={plant.imagen}
+            alt={plant.nombre}
+            loading="lazy"
+            decoding="async"
+            fetchPriority="low"
+            className="w-full h-full object-cover"
+          />
         ) : (
           <span className="text-6xl opacity-60">{categoriasIcon[plant.categoria] || '🌿'}</span>
         )}
@@ -96,3 +104,5 @@ export default function PlantCard({ plant, qty, onAdd, onSub }) {
     </div>
   )
 }
+
+export default memo(PlantCard)
