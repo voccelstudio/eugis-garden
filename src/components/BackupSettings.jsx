@@ -52,9 +52,9 @@ export default function BackupSettings() {
   return (
     <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
       <div>
-        <h2 className="font-bold text-gray-900 dark:text-white">Backup y sincronización</h2>
+        <h2 className="font-bold text-gray-900 dark:text-white">Sincronización entre dispositivos (opcional)</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          Exportá un JSON o sincronizalo con tu servidor para pasar datos entre tablet y celular.
+          Para pasar datos entre tablet y celular automáticamente. Sólo si ya configuraste un servidor.
         </p>
       </div>
 

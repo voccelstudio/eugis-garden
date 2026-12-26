@@ -1,9 +1,53 @@
+import { useEffect, useState } from 'react'
 import { loadAjustes, loadContacto, loadLogo } from '../store.js'
 import { loadPreciosOverrides } from './precios.js'
 import { loadClientes } from './clientes.js'
 import { loadDocumentos } from './documentos.js'
 
 export const BACKUP_SCHEMA_VERSION = 1
+const LAST_BACKUP_KEY = 'eugi_ultimo_backup'
+const DIAS_RECORDATORIO = 7
+
+export function marcarBackupHecho() {
+  try {
+    localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString())
+  } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event('eugi:backup-hecho')) } catch { /* ignore */ }
+}
+
+export function debeRecordarBackup() {
+  try {
+    const raw = localStorage.getItem(LAST_BACKUP_KEY)
+    if (!raw) {
+      // Primer día no molestamos: recién después de una semana de uso.
+      const instalado = localStorage.getItem('eugi_borrador_list')
+      if (!instalado) return false
+      marcarBackupHecho()
+      return false
+    }
+    const dias = (Date.now() - Date.parse(raw)) / (1000 * 60 * 60 * 24)
+    return Number.isFinite(dias) && dias >= DIAS_RECORDATORIO
+  } catch {
+    return false
+  }
+}
+
+// Revisa al abrir y una vez por hora; se puede cerrar por sesión.
+export function useRecordatorioBackup() {
+  const [visible, setVisible] = useState(debeRecordarBackup)
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (debeRecordarBackup()) setVisible(true)
+    }, 60 * 60 * 1000)
+    const onBackup = () => setVisible(false)
+    window.addEventListener('eugi:backup-hecho', onBackup)
+    return () => {
+      clearInterval(id)
+      window.removeEventListener('eugi:backup-hecho', onBackup)
+    }
+  }, [])
+  return [visible, () => setVisible(false)]
+}
 
 const KEYS = {
   borrador: 'eugi_borrador_list',
@@ -79,6 +123,7 @@ export function applyBackupPayload(payload) {
 }
 
 export function downloadBackup(payload = buildBackupPayload()) {
+  marcarBackupHecho()
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

@@ -12,6 +12,7 @@ import { fmt } from './data/medidas'
 import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjustes } from './store'
 import { loadPreciosOverrides, savePreciosOverrides } from './lib/precios.js'
 import { aplicarOverridesPrecios } from './lib/catalogo.js'
+import { useRecordatorioBackup } from './lib/backup.js'
 import { usePersistentState } from './lib/usePersistentState'
 
 const lazy = (loader) => {
@@ -98,6 +99,7 @@ export default function App() {
     descripcion: '',
   })
   const lastScrollY = useRef(0)
+  const [recordarBackup, cerrarRecordatorio] = useRecordatorioBackup()
 
   useEffect(() => {
     lastScrollY.current = 0
@@ -307,36 +309,15 @@ export default function App() {
           <span className="text-2xl">🌸</span>
           <div>
             <h1 className="font-bold text-lg leading-none text-gray-900 dark:text-white">El Jardín de Eugenia</h1>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Catálogo de plantas</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Presupuestos y jardines</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <button
-            onClick={toggleDark}
-            className="grid place-items-center w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 text-xl transition"
-            aria-label="Cambiar modo claro/oscuro"
-          >
-            {dark ? '☀️' : '🌙'}
-          </button>
-          <button
-            onClick={() => setHistoryOpen(true)}
-            className="grid place-items-center w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 text-xl transition"
-            aria-label="Historial de documentos"
-          >
-            📂
-          </button>
-          <button
-            onClick={() => setClientsOpen(true)}
-            className="grid place-items-center w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 text-xl transition"
-            aria-label="Clientes"
-          >
-            👥
-          </button>
-          <button
             onClick={() => setSettingsOpen(true)}
             className="grid place-items-center w-11 h-11 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-95 text-xl transition"
-            aria-label="Configuración"
+            aria-label="Opciones y respaldo"
           >
             ⚙️
           </button>
@@ -354,6 +335,22 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Recordatorio amable de respaldo */}
+      {recordarBackup && !settingsOpen && (
+        <div className="shrink-0 bg-amber-500 text-white px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
+          <span>💾 Hacé una copia de respaldo para no perder tus datos.</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="font-bold underline underline-offset-2"
+            >
+              Hacer copia
+            </button>
+            <button onClick={cerrarRecordatorio} aria-label="Cerrar aviso" className="text-lg leading-none">✕</button>
+          </div>
+        </div>
+      )}
 
       {/* Pestañas de sección */}
       <div className="flex shrink-0 bg-white dark:bg-[#241c21] border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
@@ -560,6 +557,10 @@ export default function App() {
             setPreciosOverrides(next)
             savePreciosOverrides(next)
           }}
+          onOpenClients={() => { setSettingsOpen(false); setClientsOpen(true) }}
+          onOpenHistory={() => { setSettingsOpen(false); setHistoryOpen(true) }}
+          dark={dark}
+          onToggleDark={toggleDark}
           onBack={() => setSettingsOpen(false)}
         />
       )}

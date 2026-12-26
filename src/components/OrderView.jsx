@@ -136,6 +136,14 @@ export default function OrderView({
 
   const handlePresupuesto = async ({ compartir = false } = {}) => {
     if (items.length === 0) return
+    const sinPrecio = [
+      ...items.filter((it) => !(Number(it.item?.precio) > 0)).map((it) => it.item?.nombre),
+      ...additionalItems.filter((a) => !(Number(a.precioUnit) > 0)).map((a) => a.descripcion || 'Adicional'),
+    ]
+    if (sinPrecio.length > 0) {
+      const lista = sinPrecio.slice(0, 5).join(', ') + (sinPrecio.length > 5 ? ` y ${sinPrecio.length - 5} más` : '')
+      if (!window.confirm(`Falta cargar el precio de: ${lista}.\n\n¿Igual generamos el presupuesto con "A consultar"?`)) return
+    }
     setGenerandoPresupuesto(true)
     try {
       const numero = numeroDoc || numeroDocumento('presupuesto')
@@ -214,6 +222,11 @@ export default function OrderView({
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <div className="rounded-2xl bg-emerald-600 text-white px-4 py-3 flex items-center justify-between gap-2 text-sm font-bold">
+          <span>Paso 3 de 3 · Enviar presupuesto</span>
+          <span className="text-emerald-100 text-xs font-medium">1 Cliente · 2 Elegir</span>
+        </div>
+
         <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>

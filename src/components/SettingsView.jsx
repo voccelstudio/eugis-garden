@@ -3,6 +3,7 @@ import { comprimirFoto } from '../lib/fotos'
 import { formatGs } from '../domain/dinero.js'
 import { normalizarPrecioInput, getOverrideForItem, setOverrideForItem } from '../lib/precios.js'
 import BackupSettings from './BackupSettings.jsx'
+import BackupSettingsSimple from './BackupSettingsSimple.jsx'
 
 const TABS = [
   { id: 'plantas', label: 'Plantas' },
@@ -19,6 +20,10 @@ export default function SettingsView({
   onSave,
   onSavePrecios,
   onBack,
+  onOpenClients,
+  onOpenHistory,
+  dark,
+  onToggleDark,
 }) {
   const [form, setForm] = useState({ ...initial })
   const [preview, setPreview] = useState(logo)
@@ -146,7 +151,35 @@ export default function SettingsView({
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
-        <BackupSettings />
+        {/* Accesos rápidos para uso diario */}
+        <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-3">
+          <h2 className="font-bold text-gray-900 dark:text-white text-base">¿Qué querés hacer?</h2>
+          <div className="grid grid-cols-2 gap-2">
+            <a href="#precios" className="flex items-center gap-2 rounded-xl bg-emerald-600 text-white font-bold px-3 py-3.5 text-sm active:scale-95 transition">
+              <span className="text-xl">💰</span> Cargar precios
+            </a>
+            <a href="#respaldo" className="flex items-center gap-2 rounded-xl bg-amber-500 text-white font-bold px-3 py-3.5 text-sm active:scale-95 transition">
+              <span className="text-xl">💾</span> Guardar copia
+            </a>
+            {onOpenClients && (
+              <button onClick={onOpenClients} className="flex items-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-bold px-3 py-3.5 text-sm active:scale-95 transition">
+                <span className="text-xl">👥</span> Clientes
+              </button>
+            )}
+            {onOpenHistory && (
+              <button onClick={onOpenHistory} className="flex items-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-bold px-3 py-3.5 text-sm active:scale-95 transition">
+                <span className="text-xl">📂</span> Historial
+              </button>
+            )}
+          </div>
+          {onToggleDark && (
+            <button onClick={onToggleDark} className="text-sm font-semibold text-gray-600 dark:text-gray-300 underline underline-offset-2">
+              {dark ? '☀️ Pasar a modo claro' : '🌙 Pasar a modo oscuro'}
+            </button>
+          )}
+        </section>
+
+        <div id="respaldo"><BackupSettingsSimple onOpenSync={() => document.getElementById('sync-avanzado')?.scrollIntoView({ behavior: 'smooth' })} /></div>
 
         {/* Logo */}
         <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4">
@@ -252,12 +285,12 @@ export default function SettingsView({
         </button>
 
         {/* Precios */}
-        <section className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
+        <section id="precios" className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-bold text-gray-900 dark:text-white">Precios del catálogo</h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Cargá o modificá precios manualmente. Se guardan en este dispositivo (no se suben al repo).
+                Cargá los precios de venta (ya incluyen IVA). Se guardan en este dispositivo.
               </p>
             </div>
             <div className="text-right text-xs text-gray-500 dark:text-gray-400 shrink-0">
@@ -349,6 +382,8 @@ export default function SettingsView({
             {guardadoPrecios && <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Guardado ✓</span>}
           </div>
         </section>
+
+        <div id="sync-avanzado"><BackupSettings /></div>
       </main>
     </div>
   )

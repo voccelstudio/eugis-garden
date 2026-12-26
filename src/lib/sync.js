@@ -1,4 +1,4 @@
-import { buildBackupPayload, applyBackupPayload, validarBackup } from './backup.js'
+import { buildBackupPayload, applyBackupPayload, validarBackup, marcarBackupHecho } from './backup.js'
 
 const URL_KEY = 'eugi_sync_url'
 const TOKEN_KEY = 'eugi_sync_token'
@@ -44,7 +44,9 @@ export async function pushBackup(config = loadSyncConfig()) {
     headers: headers(config.token),
     body: JSON.stringify(payload),
   })
-  return parseRes(res, 'subir')
+  const out = await parseRes(res, 'subir')
+  marcarBackupHecho()
+  return out
 }
 
 export async function pullBackup(config = loadSyncConfig()) {

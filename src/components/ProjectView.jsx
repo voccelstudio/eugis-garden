@@ -23,11 +23,16 @@ export default function ProjectView({ proyecto, onChange, onContinue, onOpenClie
 
   return (
     <div className="px-4 py-4 space-y-4">
+      <div className="rounded-2xl bg-emerald-600 text-white px-4 py-3 flex items-center justify-between gap-2 text-sm font-bold">
+        <span>Paso 1 de 3 · Cliente y obra</span>
+        <span className="text-emerald-100 text-xs font-medium">2 Elegir · 3 Enviar</span>
+      </div>
+
       <div className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white">Datos del proyecto</h2>
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white">¿Para quién es el trabajo?</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Registrá el cliente y la obra antes de seleccionar plantas, trabajos y accesorios.
+            Cargá el cliente y la dirección de la obra. Después elegís plantas, trabajos y accesorios.
           </p>
         </div>
 
@@ -126,7 +131,7 @@ export default function ProjectView({ proyecto, onChange, onContinue, onOpenClie
         onClick={onContinue}
         className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg py-3.5 rounded-2xl active:scale-[0.98] transition shadow"
       >
-        Continuar a selección de plantas →
+        Siguiente: elegir plantas →
       </button>
     </div>
   )
