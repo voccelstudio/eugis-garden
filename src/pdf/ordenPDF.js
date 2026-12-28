@@ -92,7 +92,7 @@ export function generateNumeroOrden() {
   return numeroOrden()
 }
 
-export async function generateOrdenPDF({ plantas, contacto, logo, numero, observaciones, fotos, cliente, proyecto }) {
+export async function generateOrdenPDF({ plantas, contacto, logo, numero, observaciones, fotos, fotosProyecto = [], cliente, proyecto }) {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   drawHeader(doc, logo)
@@ -234,6 +234,43 @@ export async function generateOrdenPDF({ plantas, contacto, logo, numero, observ
       doc.text(item.it.item.nombre, x, yPos + photoH + 3, { maxWidth: photoW })
       x += photoW + gap + 5
     }
+  }
+
+  // Fotos de referencia del proyecto
+  const fotosRef = (fotosProyecto || []).filter((f) => f?.dataUrl)
+  if (fotosRef.length) {
+    yPos = ensurePage(doc, yPos, 16)
+    yPos += 4
+    doc.setFontSize(12)
+    doc.setTextColor(...VERDE)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Fotos de referencia del proyecto', MARGIN, yPos)
+    yPos += 6
+
+    const photoW = 54
+    const photoH = 40
+    let x = MARGIN
+    for (const f of fotosRef) {
+      if (x + photoW > PAGE_W - MARGIN) {
+        x = MARGIN
+        yPos = ensurePage(doc, yPos, photoH + 12)
+      }
+      const dataUrl = f.dataUrl.startsWith('data:image/png') ? await urlToDataUrl(f.dataUrl) : f.dataUrl
+      if (dataUrl) {
+        try {
+          doc.addImage(dataUrl, 'JPEG', x, yPos, photoW, photoH)
+        } catch {
+          /* ignorar foto corrupta */
+        }
+      }
+      if (f.nota) {
+        doc.setFontSize(7.5)
+        doc.setTextColor(...GRIS)
+        doc.text(f.nota, x, yPos + photoH + 3, { maxWidth: photoW })
+      }
+      x += photoW + 11
+    }
+    yPos += photoH + 10
   }
 
   doc.setFontSize(8)

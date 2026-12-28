@@ -54,6 +54,7 @@ export default function HistoryView({ contacto, logo, ajustes, onAbrir, onBack }
           numero: doc.numero,
           observaciones: doc.observaciones || {},
           fotos: doc.fotos || {},
+          fotosProyecto: doc.fotosProyecto || [],
           cliente,
           proyecto,
         })

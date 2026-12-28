@@ -15,6 +15,7 @@ const { numeroDocumento, buscarDocumentos, upsertDocumento, cambiarEstado, dupli
   await import('../src/lib/documentos.js')
 const { upsertCliente, loadClientes, clienteAProyecto } = await import('../src/lib/clientes.js')
 const { buildBackupPayload, applyBackupPayload, validarBackup } = await import('../src/lib/backup.js')
+const { saveFotosProyecto, loadFotosProyecto } = await import('../src/lib/fotosProyecto.js')
 const { expandirTamanos } = await import('../src/data/tamanos.js')
 
 beforeEach(() => store.clear())
@@ -57,11 +58,14 @@ describe('clientes', () => {
 describe('backup', () => {
   it('exporta e importa con schemaVersion', () => {
     upsertCliente({ nombre: 'Cliente backup', direcciones: [] })
+    saveFotosProyecto([{ id: 'fp-1', dataUrl: 'data:image/jpeg;base64,AAA', nota: 'Frente' }])
     const payload = buildBackupPayload()
     expect(payload.schemaVersion).toBe(1)
+    expect(payload.data.fotosProyecto).toHaveLength(1)
     store.clear()
     applyBackupPayload(payload)
     expect(loadClientes().map((c) => c.nombre)).toContain('Cliente backup')
+    expect(loadFotosProyecto()[0].nota).toBe('Frente')
     expect(() => validarBackup({ schemaVersion: 99, data: {} })).toThrow(/versión más nueva/)
   })
 })

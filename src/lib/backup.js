@@ -3,6 +3,7 @@ import { loadAjustes, loadContacto, loadLogo } from '../store.js'
 import { loadPreciosOverrides } from './precios.js'
 import { loadClientes } from './clientes.js'
 import { loadDocumentos } from './documentos.js'
+import { loadFotosProyecto } from './fotosProyecto.js'
 
 export const BACKUP_SCHEMA_VERSION = 1
 const LAST_BACKUP_KEY = 'eugi_ultimo_backup'
@@ -81,6 +82,7 @@ export function buildBackupPayload() {
       fotos: safeParse(localStorage.getItem(KEYS.fotos), {}),
       observaciones: safeParse(localStorage.getItem(KEYS.obs), {}),
       proyecto: safeParse(localStorage.getItem(KEYS.proyecto), {}),
+      fotosProyecto: loadFotosProyecto(),
       clientes: loadClientes({ incluirEliminados: true }),
       documentos: loadDocumentos({ incluirEliminados: true }),
       dark: localStorage.getItem(KEYS.dark),
@@ -113,6 +115,8 @@ export function applyBackupPayload(payload) {
   if (data.fotos) setJSON(KEYS.fotos, data.fotos)
   if (data.observaciones) setJSON(KEYS.obs, data.observaciones)
   if (data.proyecto) setJSON(KEYS.proyecto, data.proyecto)
+  if (data.fotosProyecto) setJSON('eugi_proyecto_fotos', data.fotosProyecto)
+  else localStorage.removeItem('eugi_proyecto_fotos')
   if (data.clientes) setJSON('eugi_clientes_v1', data.clientes)
   if (data.documentos) setJSON('eugi_documentos_v1', data.documentos)
   if (data.dark !== undefined && data.dark !== null) localStorage.setItem(KEYS.dark, data.dark)

@@ -30,6 +30,7 @@ export default function OrderView({
   ajustes,
   proyecto,
   onProyectoChange,
+  fotosProyecto = [],
   onNuevoProyecto,
   onOpenClients,
   onOpenHistory,
@@ -102,6 +103,7 @@ export default function OrderView({
       items,
       additionalItems,
       fotos,
+      fotosProyecto,
       observaciones,
       ajustes,
       notas: '',
@@ -124,6 +126,7 @@ export default function OrderView({
         numero,
         observaciones,
         fotos,
+        fotosProyecto,
         cliente,
         proyecto,
       })

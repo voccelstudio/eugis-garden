@@ -1,10 +1,31 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { loadClientes, clienteAProyecto, direccionPrincipal } from '../lib/clientes.js'
+import { agregarFotosProyecto, quitarFotoProyecto, setNotaFotoProyecto, MAX_FOTOS } from '../lib/fotosProyecto.js'
 
-export default function ProjectView({ proyecto, onChange, onContinue, onOpenClients }) {
+export default function ProjectView({ proyecto, onChange, onContinue, onOpenClients, fotosProyecto = [], onFotosProyectoChange }) {
   const set = (key) => (e) => onChange({ ...proyecto, [key]: e.target.value })
   const [clientes] = useState(() => loadClientes())
   const [clienteId, setClienteId] = useState(proyecto?.clienteId || '')
+  const [procesando, setProcesando] = useState(false)
+  const [errorFoto, setErrorFoto] = useState('')
+  const fileRef = useRef(null)
+
+  const onPickFotos = async (e) => {
+    const archivos = e.target.files
+    e.target.value = ''
+    if (!archivos?.length) return
+    setProcesando(true)
+    setErrorFoto('')
+    try {
+      const fotos = await agregarFotosProyecto(archivos)
+      onFotosProyectoChange?.(fotos)
+    } catch (err) {
+      console.error(err)
+      setErrorFoto('No se pudieron cargar las fotos. Probá con otras imágenes.')
+    } finally {
+      setProcesando(false)
+    }
+  }
 
   const inputCls =
     'w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
@@ -125,6 +146,56 @@ export default function ProjectView({ proyecto, onChange, onContinue, onOpenClie
           <label className={labelCls}>Descripción / notas del proyecto</label>
           <textarea className={inputCls} rows={4} value={proyecto.descripcion || ''} onChange={set('descripcion')} placeholder="Medidas, accesos, preferencias del cliente, qué incluye/no incluye..." />
         </div>
+      </div>
+
+      <div className="bg-white dark:bg-[#241c21] rounded-2xl shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 p-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-gray-900 dark:text-white">📷 Fotos de referencia</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Sacá o elegí fotos del terreno o de lo que quiere el cliente. Se guardan con el proyecto y salen en la Orden de Trabajo.
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-gray-400 shrink-0">{fotosProyecto.length}/{MAX_FOTOS}</span>
+        </div>
+
+        <button
+          onClick={() => fileRef.current?.click()}
+          disabled={procesando || fotosProyecto.length >= MAX_FOTOS}
+          className="w-full border-2 border-dashed border-emerald-400 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-200 font-bold py-3.5 rounded-xl active:scale-[0.98] transition disabled:opacity-50"
+        >
+          {procesando ? 'Cargando fotos…' : '+ Agregar fotos'}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={onPickFotos} />
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          En la tablet tocá el botón y elegí “Tomar foto” o “Elegir de galería”. Se comprimen solas para no ocupar mucho espacio.
+        </p>
+        {errorFoto && <p className="text-sm text-red-600">{errorFoto}</p>}
+
+        {fotosProyecto.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {fotosProyecto.map((f) => (
+              <div key={f.id} className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-gray-50 dark:bg-gray-800">
+                <div className="relative aspect-[4/3] bg-gray-100">
+                  <img src={f.dataUrl} alt="Foto del proyecto" className="w-full h-full object-cover" loading="lazy" />
+                  <button
+                    onClick={() => onFotosProyectoChange?.(quitarFotoProyecto(f.id))}
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/60 text-white font-bold text-sm grid place-items-center"
+                    aria-label="Quitar foto"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <input
+                  value={f.nota || ''}
+                  onChange={(e) => onFotosProyectoChange?.(setNotaFotoProyecto(f.id, e.target.value))}
+                  placeholder="Nota (opcional)"
+                  className="w-full border-0 bg-transparent px-2 py-1.5 text-xs outline-none text-gray-800 dark:text-gray-100"
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <button

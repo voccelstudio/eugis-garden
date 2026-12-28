@@ -34,6 +34,7 @@ export function upsertDocumento(doc) {
     items: doc.items || [],
     additionalItems: doc.additionalItems || [],
     fotos: doc.fotos || {},
+    fotosProyecto: doc.fotosProyecto || [],
     observaciones: doc.observaciones || {},
     ajustes: doc.ajustes || {},
     totales: doc.totales || {},

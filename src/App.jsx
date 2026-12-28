@@ -13,6 +13,7 @@ import { loadContacto, loadLogo, saveContacto, saveLogo, loadAjustes, saveAjuste
 import { loadPreciosOverrides, savePreciosOverrides } from './lib/precios.js'
 import { aplicarOverridesPrecios } from './lib/catalogo.js'
 import { useRecordatorioBackup } from './lib/backup.js'
+import { loadFotosProyecto, limpiarFotosProyecto, saveFotosProyecto } from './lib/fotosProyecto.js'
 import { usePersistentState } from './lib/usePersistentState'
 
 const lazy = (loader) => {
@@ -77,6 +78,7 @@ export default function App() {
   const [clientsOpen, setClientsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [documentoInicial, setDocumentoInicial] = useState(null)
+  const [fotosProyecto, setFotosProyecto] = useState(() => loadFotosProyecto())
   const [contacto, setContacto] = useState(() => loadContacto())
   const [logo, setLogo] = useState(() => loadLogo())
   const [ajustes, setAjustes] = useState(() => loadAjustes())
@@ -139,6 +141,7 @@ export default function App() {
         setFotos(JSON.parse(localStorage.getItem('eugi_borrador_fotos') || '{}'))
         setObservaciones(JSON.parse(localStorage.getItem('eugi_borrador_obs') || '{}'))
         setProyecto(JSON.parse(localStorage.getItem('eugi_proyecto_actual') || '{}'))
+        setFotosProyecto(loadFotosProyecto())
       } catch {
         /* ignore */
       }
@@ -242,6 +245,8 @@ export default function App() {
   const nuevoProyecto = () => {
     if (!window.confirm('¿Empezar un proyecto nuevo? Se limpiará la selección actual.')) return
     clear()
+    limpiarFotosProyecto()
+    setFotosProyecto([])
     setProyecto({
       clienteId: '',
       direccionId: '',
@@ -272,6 +277,10 @@ export default function App() {
     }
     setList(nuevosItems)
     setFotos(doc.fotos || {})
+    limpiarFotosProyecto()
+    const fotosDoc = doc.fotosProyecto || []
+    saveFotosProyecto(fotosDoc)
+    setFotosProyecto(fotosDoc)
     setObservaciones(doc.observaciones || {})
     setProyecto({
       clienteId: doc.clienteId || '',
@@ -385,6 +394,8 @@ export default function App() {
           <ProjectView
             proyecto={proyecto}
             onChange={setProyecto}
+            fotosProyecto={fotosProyecto}
+            onFotosProyectoChange={setFotosProyecto}
             onOpenClients={() => setClientsOpen(true)}
             onContinue={() => {
               if (!String(proyecto.nombreCliente || '').trim()) {
@@ -514,6 +525,7 @@ export default function App() {
           ajustes={ajustes}
           proyecto={proyecto}
           onProyectoChange={setProyecto}
+          fotosProyecto={fotosProyecto}
           onNuevoProyecto={nuevoProyecto}
           onOpenClients={() => { setOrderOpen(false); setClientsOpen(true) }}
           onOpenHistory={() => { setOrderOpen(false); setHistoryOpen(true) }}
